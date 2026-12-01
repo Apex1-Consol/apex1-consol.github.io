@@ -3158,7 +3158,13 @@ function _pickAutoMonth(prog){
   if(!months.length)return null;
   const needsChanges=months.find(m=>programmeReportStatus[m]?.status==='needs_changes');
   if(needsChanges)return needsChanges;
-  const neverSent=months.find(m=>!programmeReportStatus[m]||!programmeReportStatus[m].status);
+  // Prefer last calendar month (the report due this cycle); otherwise the most
+  // recent month up to last month that has no report. Never an old gap first.
+  const _now=new Date(),_lm=new Date(_now.getFullYear(),_now.getMonth()-1,1);
+  const _lmKey=_lm.getFullYear()*12+_lm.getMonth();
+  const _key=m=>{const x=String(m).match(/^(\w+) (\d{4})$/);return x?(+x[2])*12+_AUTO_MONTH_NAMES.indexOf(x[1]):null;};
+  const _open=m=>!programmeReportStatus[m]||!programmeReportStatus[m].status;
+  const neverSent=[...months].reverse().find(m=>{const k=_key(m);return k!==null&&k<=_lmKey&&_open(m);});
   return neverSent||null;
 }
 // A real user change of client/programme ends the "page-load auto-pick" mode (capture
