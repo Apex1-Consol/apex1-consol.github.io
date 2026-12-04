@@ -5897,8 +5897,8 @@ function buildOverviewPage(prog,client,pLearners,pn=2){
       const excludedNums=[...excludedModuleSet(prog)].filter(n=>n>=1&&n<=4).sort((a,b)=>a-b);
       if(!excludedNums.length)return'';
       return `<div class="no-print" style="font-size:7.5pt;color:rgba(255,255,255,.35);margin:-4px 0 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <span>Not part of this programme: ${excludedNums.map(n=>`Module ${n}`).join(', ')}</span>
-        ${excludedNums.map(n=>`<a href="javascript:void(0)" style="color:var(--gold2);text-decoration:underline" onclick="setModuleExcluded(${n},false)">Restore Module ${n}</a>`).join('')}
+        <span>Hidden (not part of this programme): ${excludedNums.map(n=>`Module ${n}`).join(', ')}</span>
+        ${excludedNums.map(n=>`<a href="javascript:void(0)" style="color:var(--gold2);text-decoration:underline" onclick="if(confirm('Add Module ${n} back into this programme?\\n\\nOnly do this if the programme really has a Module ${n}. It will show on the report again and will need dates and a narrative before the report can be sent.'))setModuleExcluded(${n},false)">Add Module ${n} back</a>`).join('')}
       </div>`;
     })()}
     <div id="overview-narratives" class="sec-header" style="margin-top:12px"><div class="sec-accent" style="background:var(--red)"></div>
