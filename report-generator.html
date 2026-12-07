@@ -3587,8 +3587,16 @@ function monitoringLabel(prog){
 // instead of assuming all three are always required for "Completed".
 // Falls back to requiring all three if no unit standards are captured yet,
 // preserving prior behaviour for clients not using the Unit Standards panel.
+// A unit standard belongs on this programme's report when it matches the
+// programme's SAQA ID and its module isn't excluded. Unit standards are shared
+// per SAQA ID, so e.g. a skills programme using only Module 1 of SAQA 59201
+// must not show the Module 2 units other programmes of that SAQA run.
+function _usInProg(u,prog){
+  if(u.saqa_id&&prog&&u.saqa_id!==prog.saqa_id)return false;
+  return !excludedModuleSet(prog).has(+(u.mod||1));
+}
 function moduleAppliesTypes(prog,modNum){
-  const list=prog?unitStandards.filter(u=>+u.mod===+modNum&&(!u.saqa_id||u.saqa_id===prog.saqa_id)):[];
+  const list=prog?unitStandards.filter(u=>+u.mod===+modNum&&_usInProg(u,prog)):[];
   if(!list.length)return{km:true,pm:true,wm:true};
   const applies={km:false,pm:false,wm:false};
   list.forEach(u=>{
@@ -4845,7 +4853,7 @@ function generateReport(skipChecklistGate){
   // (legacy quals can have 5+ modules; a hardcoded list left module 5+
   // untaggable for review comments).
   {
-    const modChipUnits=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id);
+    const modChipUnits=unitStandards.filter(u=>_usInProg(u,prog));
     const modNums=[...new Set(modChipUnits.map(u=>u.mod||1))].sort((a,b)=>a-b);
     const wrap=document.getElementById('review-tag-mod-chips');
     if(wrap){
@@ -4994,7 +5002,7 @@ function headerBrandText(p){return p.logoRevUrl?'':`<span class="page-header-bra
         <span style="color:rgba(255,255,255,.2);margin:0 6px">|</span>`;}
 function modTotal(modNum){
   const prog=activeProgramme;let mx=0;
-  (unitStandards||[]).forEach(u=>{if(!prog||!u.saqa_id||u.saqa_id===prog.saqa_id)mx=Math.max(mx,+u.mod||0);});
+  (unitStandards||[]).forEach(u=>{if(!prog||_usInProg(u,prog))mx=Math.max(mx,+u.mod||0);});
   return Math.max(mx,+modNum||1);
 }
 // Light module bar with accent stripe + progress rail (screen buttons restyled for light bg)
@@ -5043,7 +5051,7 @@ function computeCoverStats(pLearners,prog){
   // Only modules that have started by the end of the reporting month count —
   // placeholder NYCs on upcoming modules mustn't flag learners on the cover,
   // and "modules on track" is out of the modules actually running.
-  const totalMods=[...new Set(unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m)).length;
+  const totalMods=[...new Set(unitStandards.filter(u=>_usInProg(u,prog)).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m)).length;
   const attDates=getAttDates().map(normDateKey);
   let attSum=0,attCount=0;
   pLearners.forEach(l=>{
@@ -5056,7 +5064,7 @@ function computeCoverStats(pLearners,prog){
     if(t>0){attSum+=Math.round(pr/t*100);attCount++;}
   });
   const avgAtt=attCount>0?Math.round(attSum/attCount):null;
-  const modNums=[...new Set(unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m));
+  const modNums=[...new Set(unitStandards.filter(u=>_usInProg(u,prog)).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m));
   let flaggedModules=0;const flaggedLearnerIds=new Set();
   const legacy=isLegacyProgramme(prog);
   if(legacy){
@@ -5268,7 +5276,7 @@ function buildExecSummaryPage(prog,client,pLearners,pn){
     // Achieved = Formative AND Summative both 'C' for that learner+module
     // (tracked per module, not per unit standard — same rule as
     // buildLegacyAssessmentPages' per-module credit total).
-    const legacyUnits=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id);
+    const legacyUnits=unitStandards.filter(u=>_usInProg(u,prog));
     const ov=narratives._eisa||{};
     const creditsByMod={};
     legacyUnits.forEach(u=>{const m=u.mod||1;creditsByMod[m]=(creditsByMod[m]||0)+(+u.credits||0);});
@@ -5682,7 +5690,7 @@ const MOD_STATUS_STYLE={
 // a result, so they must not keep a module pending forever.
 function moduleResultsPending(prog,n,pLearners){
   if(!prog||!pLearners||!pLearners.length)return null;
-  if(!(unitStandards||[]).some(u=>+u.mod===+n&&(!u.saqa_id||u.saqa_id===prog.saqa_id)))return null;
+  if(!(unitStandards||[]).some(u=>+u.mod===+n&&_usInProg(u,prog)))return null;
   const act=pLearners.filter(l=>!isLearnerTerminated(l.id)&&!isLearnerResigned(l.id));
   if(!act.length)return null;
   const ov=narratives._eisa||{};
@@ -5744,7 +5752,7 @@ function eisaOverallBadgeClass(allC,vals){
 // wherever they're shown in the report (Participation page, Executive Summary).
 function getLearnerRiskLabel(l){
   if(isLegacyProgramme(activeProgramme)){
-    const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===activeProgramme.saqa_id);
+    const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
     if(!units.length)return'Unknown';
     let nyc=0,total=0;
     const ov=narratives._eisa||{};
@@ -5814,7 +5822,7 @@ function buildOverviewPage(prog,client,pLearners,pn=2){
   const qctoProgress=legacy?null:computeQctoModuleProgress(modNums,pLearners);
   const legacyProgress=legacy?computeLegacyModuleProgress(modNums,prog,pLearners):null;
   const mods=modNums.map(n=>{
-    const modUnits=unitStandards.filter(u=>u.mod===n&&(!u.saqa_id||u.saqa_id===prog.saqa_id));
+    const modUnits=unitStandards.filter(u=>u.mod===n&&_usInProg(u,prog));
     const unitStr=modUnits.length?modUnits.map(u=>u.id).join(' · '):(legacy?'':`KM-0${n} · PM-0${n} · WM-0${n}`);
     // cls is a legacy CSS hook (.mod-card.m1..m4); harmless beyond m4 since the
     // inline --mc custom property (set below) always overrides the CSS fallback colour.
@@ -5984,7 +5992,7 @@ function buildParticipationPage(pLearners,nar,pn=3){
   }
   // Legacy equivalent: risk based on the proportion of Not-Yet-Achieved unit standards.
   function getLegacyRiskLabel(l){
-    const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===activeProgramme.saqa_id);
+    const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
     if(!units.length)return'Unknown';
     let nyc=0,total=0;
     const ov=nar._eisa||{};
@@ -6037,7 +6045,7 @@ function buildParticipationPage(pLearners,nar,pn=3){
   // Legacy: at least half the registered unit standards' credits achieved.
   function learnerIsCompetent(l){
     if(isLegacyProgramme(activeProgramme)){
-      const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===activeProgramme.saqa_id);
+      const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
       const totalCredits=units.reduce((s,u)=>s+(+u.credits||0),0);
       if(!totalCredits)return false;
       const ov=nar._eisa||{};
@@ -6553,7 +6561,7 @@ async function setModulePractical(n,on){
 }
 function buildLegacyAssessmentPages(pLearners,prog,nar,startPn){
   const allUnits=unitStandards
-    .filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id)
+    .filter(u=>_usInProg(u,prog))
     .sort((a,b)=>(a.mod||1)-(b.mod||1)||String(a.id).localeCompare(String(b.id)));
 
   if(!allUnits.length){
@@ -6887,7 +6895,7 @@ function getModuleTrainingStatus(modNum){
 
 function buildUnitsTable(prog){
   const modColors=(activeProvider||PROVIDERS.apex).modShades||['#1A365D','#0F6B6B','#5B3A8C','#B84E0A','#8C3A5B','#3A8C5B','#8C7A3A','#3A5B8C'];
-  const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id);
+  const units=unitStandards.filter(u=>_usInProg(u,prog));
   // Pre-compute status per module from actual assessment data. Legacy programmes
   // (e.g. CCI) can have more than 4 modules, so derive the module list from the
   // unit standards actually loaded instead of hardcoding 1-4 — otherwise module 5+
@@ -16142,7 +16150,7 @@ function _renderLRC(){
   // ── Legacy: Formative/Summative/Logbook — tracked once per module, not per
   // unit standard. The unit standards themselves are listed separately below
   // as a read-only reference (POE/audit purposes only). ──
-  const usUnits=lrcIsLegacy?unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id):[];
+  const usUnits=lrcIsLegacy?unitStandards.filter(u=>_usInProg(u,prog)):[];
   const usCreditsByMod={};
   usUnits.forEach(u=>{const m=u.mod||1;usCreditsByMod[m]=(usCreditsByMod[m]||0)+(+u.credits||0);});
   const usModNums=Object.keys(usCreditsByMod).map(Number).sort((a,b)=>a-b);
@@ -16593,7 +16601,7 @@ let _usPasteUndoStacks={}; // modNum -> [{affected:[{key,prev}],count}]
 
 function openUsResultsPaste(modNum){
   if(!activeProgramme){toast('Load a report first','warn');return;}
-  const units=unitStandards.filter(u=>(!u.saqa_id||u.saqa_id===activeProgramme.saqa_id)&&(u.mod||1)===modNum)
+  const units=unitStandards.filter(u=>_usInProg(u,activeProgramme)&&(u.mod||1)===modNum)
     .sort((a,b)=>String(a.id).localeCompare(String(b.id)));
   if(!units.length){toast('No unit standards registered for this module','warn');return;}
   _usPasteModNum=modNum;
