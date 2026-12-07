@@ -5750,7 +5750,25 @@ function eisaOverallBadgeClass(allC,vals){
 // Shared per-learner risk rating — mirrors the logic used on the Participation
 // page (getRiskLabel/getLegacyRiskLabel) so risk counts stay consistent
 // wherever they're shown in the report (Participation page, Executive Summary).
+// Learner's attendance % for this report (same calc as the Executive Summary); null = no sessions recorded.
+function _learnerAttPct(l){
+  let pr=0,t=0;
+  getAttDates().map(normDateKey).forEach(d=>{
+    const s=((narratives._att||{})[`${l.id}_${d}`])||(attState[l.id]?.[d])||'';
+    if(s==='P'){pr++;t++;}else if(s==='A'){t++;}
+  });
+  return t>0?Math.round(pr/t*100):null;
+}
+// Risk = results first, then attendance can only raise it:
+// 0% attendance -> High; below ATT_THRESHOLD -> at least Medium; no sessions recorded -> ignored.
 function getLearnerRiskLabel(l){
+  const r=_resultsRiskLabel(l),att=_learnerAttPct(l);
+  if(att===null)return r;
+  if(att===0)return'High';
+  if(att<ATT_THRESHOLD&&(r==='Low'||r==='Unknown'))return'Medium';
+  return r;
+}
+function _resultsRiskLabel(l){
   if(isLegacyProgramme(activeProgramme)){
     const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
     if(!units.length)return'Unknown';
@@ -5760,8 +5778,9 @@ function getLearnerRiskLabel(l){
     // standard (see legacyFormativeValue/legacySummativeValue/legacyLogbookValue).
     new Set(units.map(u=>u.mod||1)).forEach(modNum=>{
       if(_modNotStarted(activeProgramme,modNum))return;
+      // Module has started: NC (Not Yet Competent), NYC (Not Yet Trained) and NS (Not Yet Started) all count as not achieved.
       legacyResultVals(ov,l.id,modNum).forEach(v=>{
-        if(v&&v!=='NS'){total++;if(v==='NYC')nyc++;}
+        if(v){total++;if(v!=='C')nyc++;}
       });
     });
     if(!total)return'Unknown';
@@ -5979,34 +5998,7 @@ function buildParticipationPage(pLearners,nar,pn=3){
     let s=0;[...id].forEach((c,i)=>{let n=parseInt(c);if(i%2===1){n*=2;if(n>9)n-=9;}s+=n;});
     return s%10===0?{status:'valid',text:'Valid SA ID'}:{status:'invalid',text:'Luhn check failed'};
   }
-  function getRiskLabel(l){
-    const res=eisaState[l.id]||{};
-    const hasAny=Object.keys(res).length>0;
-    if(isLegacyProgramme(activeProgramme))return getLegacyRiskLabel(l);
-    if(!hasAny)return'Unknown';
-    let nyc=0,total=0;
-    displayModuleNums(activeProgramme).forEach(m=>{if(_modNotStarted(activeProgramme,m))return;const r=res[m]||{};['km','pm','wm'].forEach(k=>{if(r[k]){total++;if(isEisaOutstanding(r[k]))nyc++;}});});
-    if(!total)return'Unknown';
-    const pct=nyc/total;
-    return pct===0?'Low':pct<=0.5?'Medium':'High';
-  }
-  // Legacy equivalent: risk based on the proportion of Not-Yet-Achieved unit standards.
-  function getLegacyRiskLabel(l){
-    const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
-    if(!units.length)return'Unknown';
-    let nyc=0,total=0;
-    const ov=nar._eisa||{};
-    // Formative/Summative/Logbook are tracked once per learner per module.
-    new Set(units.map(u=>u.mod||1)).forEach(modNum=>{
-      if(_modNotStarted(activeProgramme,modNum))return;
-      legacyResultVals(ov,l.id,modNum).forEach(v=>{
-        if(v&&v!=='NS'){total++;if(v==='NYC')nyc++;}
-      });
-    });
-    if(!total)return'Unknown';
-    const pct=nyc/total;
-    return pct===0?'Low':pct<=0.5?'Medium':'High';
-  }
+  function getRiskLabel(l){return getLearnerRiskLabel(l);}
   const p=activeProvider||PROVIDERS.apex;
   const thead=`<thead><tr style="${thVars(p)}"><th style="width:110px">First Name</th><th style="width:135px">Surname</th><th>Comments &amp; Observations</th></tr></thead>`;
   const narColgroup=`<colgroup><col style="width:110px"><col style="width:135px"><col></colgroup>`;
