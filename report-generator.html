@@ -3923,6 +3923,8 @@ function saveNarratives(showToast=false){
   // "No classes held this month" flag (see setNoClasses/buildAttendanceRegisterPage) —
   // not a daKeys() field or a [data-nar] textarea, so it needs its own persist line.
   if(narratives.no_classes!==undefined)data.no_classes=narratives.no_classes===true||narratives.no_classes==='true';
+  // Per-report contact (see _reportContact) — not a [data-nar] field either.
+  ['contact_person','contact_number'].forEach(k=>{if(narratives[k]!==undefined)data[k]=narratives[k];});
   // survey
   const sv={};
   // Only record the checked element per question (store column name, not boolean)
@@ -5161,8 +5163,8 @@ function buildCoverPage(prog,client,month){
         </div>
         <div class="cover-client-block">
           <div class="cover-field"><label>Client</label><span>${esc(client.client_name)}</span></div>
-          <div class="cover-field${client.contact_person?'':' cover-empty'}"><label>Contact Person</label><span>${esc(client.contact_person||'—')}</span></div>
-          <div class="cover-field${client.contact_number?'':' cover-empty'}"><label>Contact Number</label><span>${esc(client.contact_number||'—')}</span></div>
+          ${(()=>{const cp=_reportContact(client);return`<div class="cover-field${cp.person?'':' cover-empty'}" data-edit="rcontact" style="cursor:pointer" title="Click to set the contact for this report only"><label>Contact Person</label><span>${esc(cp.person||'—')}</span></div>
+          <div class="cover-field${cp.number?'':' cover-empty'}" data-edit="rcontact" style="cursor:pointer" title="Click to set the contact for this report only"><label>Contact Number</label><span>${esc(cp.number||'—')}</span></div>`;})()}
           <div class="cover-field"><label>Facilitator</label><span>${esc(facilitator)}</span></div>
           <div class="cover-field"><label>Group</label><span>${esc(prog.group_name||'One Group')}</span></div>
           <div class="cover-field"><label>No. of Delegates</label><span>${pLearners.length} Learners</span></div><div class="cover-field${client.sales_person?'':' cover-empty'}" data-edit="client" style="cursor:pointer" title="Click to edit client"><label>Sales Person</label><span>${esc(client.sales_person||'—')}</span></div><div class="cover-field${client.project_manager?'':' cover-empty'}" data-edit="client" style="cursor:pointer" title="Click to edit client"><label>Project Manager</label><span>${esc(client.project_manager||'—')}</span></div><div class="cover-field full" data-edit="programme" style="cursor:pointer" title="Click to edit programme"><label>Programme</label><span>SAQA ID: ${esc(prog.saqa_id||'—')} (${esc(prog.qualification_code||'—')}) – ${esc(prog.programme_name||'—')}</span></div>
@@ -7130,6 +7132,34 @@ function toggleSurvey(el){
 
 function eisaChanged(el){autoSave();}
 function updateExamDisplay(el){autoSave();}
+
+// ── Per-report contact ──
+// The client's contact is shared by every programme of that client (e.g. the
+// merged Momentum client has a different manager per group). A report can hold
+// its own contact in the draft (contact_person / contact_number); carry-over
+// copies it to the next month. Empty = use the client's contact.
+function _reportContact(client){
+  const own=(narratives.contact_person||'').trim();
+  if(own)return{person:own,number:(narratives.contact_number||'').trim(),own:true};
+  return{person:client&&client.contact_person||'',number:client&&client.contact_number||'',own:false};
+}
+function editReportContact(){
+  if(!activeProgramme)return;
+  if(IS_ADMIN){toast('Only the PM can change the contact on this report.','info',3000);return;}
+  const pages=document.getElementById('report-pages');
+  if(pages&&pages.classList.contains('locked')){toast('This report is locked. The contact can only be changed while the report is open for editing.','warn',3500);return;}
+  const cur=_reportContact(activeClient);
+  const name=prompt('Contact person for THIS report only (other programmes of this client are not changed).\nLeave empty to use the client\'s contact.',cur.person);
+  if(name===null)return;
+  let num='';
+  if(name.trim()){const n=prompt('Contact number for '+name.trim()+':',cur.own?cur.number:'');if(n===null)return;num=n.trim();}
+  narratives.contact_person=name.trim();
+  narratives.contact_number=name.trim()?num:'';
+  autoSave();
+  toast(name.trim()?'Contact saved for this report only':'This report now uses the client\'s contact','info',2500);
+  _lastGenKey=null;
+  generateReport(true);
+}
 
 // "No classes held this month" — see buildAttendanceRegisterPage note.
 function setNoClasses(checked){
@@ -15531,6 +15561,7 @@ document.addEventListener('click', function(e){
   const target = card.dataset.edit;
   if(target === 'client') openModal('client','edit');
   else if(target === 'programme') openModal('programme','edit');
+  else if(target === 'rcontact') editReportContact();
 });
 
 // ── Boot ──
