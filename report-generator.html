@@ -6421,9 +6421,9 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
   // (see moduleAppliesTypes) instead of always rendering all three — a module
   // that's KM-only no longer shows two permanently-blank PM/WM columns.
   const cols=[
-    applies.km?{key:'km',label:units[0]}:null,
-    applies.pm?{key:'pm',label:units[1]}:null,
-    applies.wm?{key:'wm',label:units[2]}:null,
+    applies.km?{key:'km',label:'Knowledge (KM)'}:null,
+    applies.pm?{key:'pm',label:'Practical (PM)'}:null,
+    applies.wm?{key:'wm',label:'Workplace (WM)'}:null,
   ].filter(Boolean);
   const rows=pLearners.map(l=>{
     const res=(eisaState[l.id]||{})[modNum]||{};
@@ -6452,7 +6452,11 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
     const colCells=cols.map(c=>`<td>${mkResult(c.key,resultVals[c.key])}</td>`).join('');
     return`<tr><td>${esc(l.first_name)} ${esc(l.last_name)}${terminatedTag(l.id,modNum)}</td>${colCells}<td>${mkExam('examv1','examv1_pct',res.examv1,res.examv1_pct)}</td><td>${mkExam('examv2','examv2_pct',res.examv2,res.examv2_pct)}</td><td style="text-align:center">${overall}</td></tr>`;
   }).join('');
-  const headerUnitsLabel=cols.map(c=>c.label).join(' &middot; ');
+  // Header shows the module's real unit codes (same source as the overview
+  // page); the KM/PM/WM columns hold one result per component type, so they're
+  // labelled by type instead of the old made-up "KM-0N" codes.
+  const _modUnitIds=(typeof unitStandards!=='undefined'?unitStandards:[]).filter(u=>u.mod===modNum&&_usInProg(u,activeProgramme)).map(u=>u.id);
+  const headerUnitsLabel=_modUnitIds.length?_modUnitIds.join(' &middot; '):cols.map(c=>c.label).join(' &middot; ');
   const colHeaders=cols.map(c=>`<th style="text-align:center">${c.label}</th>`).join('');
   const body=`<div class="mod-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;${modHeaderStyle()}"><span>Assessment Results &#8212; Module ${modNum} &nbsp;&middot;&nbsp; ${headerUnitsLabel}</span>${modRail(modNum)}<span class="no-print" style="display:flex;gap:6px"><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'C')">Set all Competent</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'NYC')">Set all NYC</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv1','C')">Set all V1 = C</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv2','C')">Set all V2 = C</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkClearModule(${modNum})">Clear All</button></span></div><table class="data-table" style="break-inside:avoid;page-break-inside:avoid"><thead><tr style="${thVars()}"><th>Learner Name</th>${colHeaders}<th style="text-align:center">Exam V1</th><th style="text-align:center">Exam V2</th><th style="text-align:center">Provisional Status</th></tr></thead><tbody>${rows}</tbody></table><div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="badge badge-c">C = Competent</span><span class="badge badge-nyc">NYC = Not Yet Competent</span><span class="badge badge-nyc">NS = Non-Submission</span><span class="badge badge-nyc">RW = Remediation</span><span class="badge badge-sub">SUB = Submitted, awaiting assessment</span><span class="badge badge-na">&#8212; = Not Yet Assessed</span></div>`;
   return pageShell(pn||4+modNum,0,activeClient.client_name,'Assessment — Module '+modNum,body);
