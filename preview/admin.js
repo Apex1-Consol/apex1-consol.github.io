@@ -48,7 +48,9 @@
     attendance: [PM, QA], visits: [PM, QA], recs: [PM, QA], modver: [QA, ET, PM], accred: [QA],
     signoff: [PI, 'compliance_officer', 'head_of_ops'], fam: [PI, 'ohs', 'fam_admin'], assessors: [QA, ET],
     synchealth: [], audit: [], users: [] };
-  window.NAVR = Object.fromEntries(Object.entries(GATE).map(([k, r]) => [k, () => !r || has(...r)]));
+  // PI specialist only (not admin/demo/other roles): Programme Initiation + PM Tracker only (Stavros, 8 Dec 2026).
+  const piOnly = () => { const r = P.roles || []; return r.includes(PI) && r.every(x => x === PI); };
+  window.NAVR = Object.fromEntries(Object.entries(GATE).map(([k, r]) => [k, () => piOnly() ? ['pi', 'pmtracker'].includes(k) : (!r || has(...r))]));
   // A project manager (not admin/demo) sees only their own programmes and clients in My work, Clients and PM Tracker.
   const ALIAS = { thia: 'tia', johannes: 'hansie', hansie: 'johannes' };
   const myNames = () => { const u = P.user || {}, e = (u.email || '').split(/[@+.]/)[0].toLowerCase(), n = String(u.user_metadata?.name || '').toLowerCase().split(/\s+/)[0]; return [e, n, ALIAS[e], ALIAS[n]].filter(Boolean); };
@@ -56,7 +58,7 @@
   window.apxMineName = s => { const t = String(s || '').toLowerCase().split(/[^a-z]+/); return myNames().some(x => t.includes(x)); };
   window.apxMineProg = p => !apxPMonly() || apxMineName(p.project_manager_name);
   const guard = () => { const r = location.hash.slice(1).split('/')[0], no = P.user && NAVR[r] && !NAVR[r]();
-    if (!window.APX_EMBED) { if (no) location.hash = 'mywork'; return; }
+    if (!window.APX_EMBED) { if (no) location.hash = piOnly() ? 'pi' : 'mywork'; return; }
     let d = document.getElementById('apxNoAccess');
     if (no && !d) { d = document.createElement('div'); d.id = 'apxNoAccess'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:90;background:var(--ground,#fff);color:var(--ink,#111);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px/1.5 inherit'; d.innerHTML = '<div><b style="font-size:20px;display:block;margin-bottom:6px">You don\'t have access to this screen</b>Your ApexOne role doesn\'t include it. Ask an admin if you need it.</div>'; document.body.appendChild(d); }
     else if (!no && d) d.remove(); };
