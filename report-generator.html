@@ -6899,7 +6899,7 @@ function getModuleTrainingStatus(modNum){
 
 // Unit standard status labels. Auto status comes from results (getModuleTrainingStatus);
 // the PM can override per unit standard, saved in the draft as narratives._usStatus.
-const US_STATUS={nyt:['Not Yet Trained','unit-nyt'],progress:['In Progress','unit-pending'],trained:['Trained','unit-complete'],submitted:['Submitted','unit-sub'],completed:['Completed','unit-complete']};
+const US_STATUS={nyt:['Not Yet Trained','unit-nyt'],progress:['In Progress','unit-pending'],trained:['Trained','unit-complete'],submitted:['Submitted – awaiting assessment','unit-sub'],completed:['Completed','unit-complete']};
 function setUnitStatus(sel){
   if(!narratives._usStatus)narratives._usStatus={};
   if(sel.value)narratives._usStatus[sel.dataset.us]=sel.value;else delete narratives._usStatus[sel.dataset.us];
