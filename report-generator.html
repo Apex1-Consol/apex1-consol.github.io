@@ -559,6 +559,10 @@ body{font-family:var(--font);background:#0B1220;color:var(--dark);min-height:100
 .badge-nyc{background:var(--warn-bg);color:var(--warn);border:1px solid #FAC775}
 .badge-na{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
 .badge-pending{background:#EEF2FF;color:#4F46E5;border:1px solid #C7D2FE}
+.badge-sub{background:#EBF2FF;color:#2D4A7A;border:1px solid #BFD3F2}
+.unit-sub{background:#EBF2FF;color:#2D4A7A;border:1px solid #BFD3F2}
+.us-ovr{display:block;margin:4px auto 0;font-family:inherit;font-size:7.5pt;padding:2px 4px;border:1px solid var(--border);border-radius:6px;color:var(--body);background:#fff}
+.us-ovr-tag{display:block;font-size:7pt;color:var(--muted);margin-top:2px}
 .badge-terminated{background:#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5;margin-left:6px}
 
 /* ATTENDANCE PILLS */
@@ -3933,6 +3937,8 @@ function saveNarratives(showToast=false){
   if(narratives.no_classes!==undefined)data.no_classes=narratives.no_classes===true||narratives.no_classes==='true';
   // Per-report contact (see _reportContact) — not a [data-nar] field either.
   ['contact_person','contact_number'].forEach(k=>{if(narratives[k]!==undefined)data[k]=narratives[k];});
+  // PM unit standard status overrides (see setUnitStatus).
+  if(narratives._usStatus&&Object.keys(narratives._usStatus).length)data._usStatus=narratives._usStatus;
   // survey
   const sv={};
   // Only record the checked element per question (store column name, not boolean)
@@ -5727,7 +5733,9 @@ function modStatusLabel(st,pend){
 // that used to test `v==='NYC'` for that purpose now calls
 // isEisaOutstanding(v) instead, so NS/RW aren't silently miscounted as
 // "no data yet".
-const EISA_RESULT_LABELS={C:'Competent',NYC:'Not Yet Competent',NS:'Non-Submission',RW:'Remediation'};
+const EISA_RESULT_LABELS={C:'Competent',NYC:'Not Yet Competent',NS:'Non-Submission',RW:'Remediation',SUB:'Submitted'};
+// SUB = learner submitted, awaiting assessment. Not outstanding, and not counted towards risk.
+function _eisaBadge(v){return v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':v==='SUB'?'badge-sub':'badge-na';}
 function isEisaOutstanding(v){return v==='NYC'||v==='NS'||v==='RW';}
 function eisaResultLabel(v){return EISA_RESULT_LABELS[v]||'';}
 // Shared "overall module status for this learner" used by the Assessment
@@ -5739,12 +5747,14 @@ function eisaOverallLabel(allC,vals){
   if(vals.some(v=>v==='NS'))return'Non-Submission';
   if(vals.some(v=>v==='RW'))return'Remediation';
   if(vals.some(v=>v==='NYC'))return'Not Yet Competent';
+  if(vals.some(v=>v==='SUB'))return'Submitted – awaiting assessment';
   if(!vals.some(v=>v&&v!=='N/A'))return'Not yet assessed';
   return'Pending';
 }
 function eisaOverallBadgeClass(allC,vals){
   if(allC)return'badge-c';
   if(vals.some(isEisaOutstanding))return'badge-nyc';
+  if(vals.some(v=>v==='SUB'))return'badge-sub';
   return'badge-pending';
 }
 // Shared per-learner risk rating — mirrors the logic used on the Participation
@@ -5790,7 +5800,7 @@ function _resultsRiskLabel(l){
   const res=eisaState[l.id]||{};
   if(!Object.keys(res).length)return'Unknown';
   let nyc=0,total=0;
-  displayModuleNums(activeProgramme).forEach(m=>{if(_modNotStarted(activeProgramme,m))return;const r=res[m]||{};['km','pm','wm'].forEach(k=>{if(r[k]){total++;if(isEisaOutstanding(r[k]))nyc++;}});});
+  displayModuleNums(activeProgramme).forEach(m=>{if(_modNotStarted(activeProgramme,m))return;const r=res[m]||{};['km','pm','wm'].forEach(k=>{if(r[k]&&r[k]!=='SUB'){total++;if(isEisaOutstanding(r[k]))nyc++;}});});
   if(!total)return'Unknown';
   const pct=nyc/total;
   return pct===0?'Low':pct<=0.5?'Medium':'High';
@@ -6421,15 +6431,15 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
     const mkVal=(field,val)=>{const saved=(nar._eisa||{})[`${ek}_${field}`];return saved!==undefined?saved:val||'';};
     // NS (Non-Submission) and RW (Remediation) sit alongside NYC as the
     // specific reasons a result isn't Competent yet — see isEisaOutstanding.
-    const resultOptions=v=>`<option value="">&#8212;</option><option value="C" ${v==='C'?'selected':''}>C</option><option value="NYC" ${v==='NYC'?'selected':''}>NYC</option><option value="NS" ${v==='NS'?'selected':''}>NS</option><option value="RW" ${v==='RW'?'selected':''}>RW</option>`;
+    const resultOptions=v=>`<option value="">&#8212;</option><option value="SUB" ${v==='SUB'?'selected':''}>SUB</option><option value="C" ${v==='C'?'selected':''}>C</option><option value="NYC" ${v==='NYC'?'selected':''}>NYC</option><option value="NS" ${v==='NS'?'selected':''}>NS</option><option value="RW" ${v==='RW'?'selected':''}>RW</option>`;
     const mkResult=(field,val)=>{
       const v=mkVal(field,val);
-      const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
+      const bc=_eisaBadge(v);
       return`<div style="text-align:center"><select class="result-select result-screen" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}</select><span class="result-print badge ${bc}">${v||'&#8212;'}</span></div>`;
     };
     const mkExam=(field,pctField,val,pct)=>{
       const v=mkVal(field,val);
-      const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
+      const bc=_eisaBadge(v);
       const pt=v||'&#8212;';
       return`<div style="text-align:center"><div class="exam-screen" style="display:flex;flex-direction:column;align-items:center;gap:2px"><select class="result-select" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}<option value="N/A" ${v==='N/A'?'selected':''}>N/A</option></select></div><span class="exam-print badge ${v?bc:'badge-na'}" data-eisa-print="${ek}_${field}">${pt}</span></div>`;
     };
@@ -6444,7 +6454,7 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
   }).join('');
   const headerUnitsLabel=cols.map(c=>c.label).join(' &middot; ');
   const colHeaders=cols.map(c=>`<th style="text-align:center">${c.label}</th>`).join('');
-  const body=`<div class="mod-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;${modHeaderStyle()}"><span>Assessment Results &#8212; Module ${modNum} &nbsp;&middot;&nbsp; ${headerUnitsLabel}</span>${modRail(modNum)}<span class="no-print" style="display:flex;gap:6px"><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'C')">Set all Competent</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'NYC')">Set all NYC</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv1','C')">Set all V1 = C</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv2','C')">Set all V2 = C</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkClearModule(${modNum})">Clear All</button></span></div><table class="data-table" style="break-inside:avoid;page-break-inside:avoid"><thead><tr style="${thVars()}"><th>Learner Name</th>${colHeaders}<th style="text-align:center">Exam V1</th><th style="text-align:center">Exam V2</th><th style="text-align:center">Provisional Status</th></tr></thead><tbody>${rows}</tbody></table><div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="badge badge-c">C = Competent</span><span class="badge badge-nyc">NYC = Not Yet Competent</span><span class="badge badge-nyc">NS = Non-Submission</span><span class="badge badge-nyc">RW = Remediation</span><span class="badge badge-na">&#8212; = Not Yet Assessed</span></div>`;
+  const body=`<div class="mod-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;${modHeaderStyle()}"><span>Assessment Results &#8212; Module ${modNum} &nbsp;&middot;&nbsp; ${headerUnitsLabel}</span>${modRail(modNum)}<span class="no-print" style="display:flex;gap:6px"><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'C')">Set all Competent</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'NYC')">Set all NYC</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv1','C')">Set all V1 = C</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv2','C')">Set all V2 = C</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkClearModule(${modNum})">Clear All</button></span></div><table class="data-table" style="break-inside:avoid;page-break-inside:avoid"><thead><tr style="${thVars()}"><th>Learner Name</th>${colHeaders}<th style="text-align:center">Exam V1</th><th style="text-align:center">Exam V2</th><th style="text-align:center">Provisional Status</th></tr></thead><tbody>${rows}</tbody></table><div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="badge badge-c">C = Competent</span><span class="badge badge-nyc">NYC = Not Yet Competent</span><span class="badge badge-nyc">NS = Non-Submission</span><span class="badge badge-nyc">RW = Remediation</span><span class="badge badge-sub">SUB = Submitted, awaiting assessment</span><span class="badge badge-na">&#8212; = Not Yet Assessed</span></div>`;
   return pageShell(pn||4+modNum,0,activeClient.client_name,'Assessment — Module '+modNum,body);
 }
 
@@ -6861,7 +6871,7 @@ function getModuleTrainingStatus(modNum){
     return any?'progress':'nyt';
   }
   const applies=moduleAppliesTypes(activeProgramme,modNum);
-  let allTrained=true,anyProgress=false;
+  let allTrained=true,anyProgress=false,anySub=false;
   pLearners.forEach(l=>{
     const res=(eisaState[l.id]||{})[modNum]||{};
     const km=res.km||'',pm=res.pm||'',wm=res.wm||'',ev1=res.examv1||'',ev2=res.examv2||'';
@@ -6877,14 +6887,29 @@ function getModuleTrainingStatus(modNum){
     const modComplete=!!modStarted&&requiredVals.every(v=>v==='C')&&(ev1==='C'||ev1===''||ev1==='N/A')&&(ev2==='C'||ev2===''||ev2==='N/A');
     if(!modComplete)allTrained=false;
     if(modStarted&&!modComplete)anyProgress=true;
+    if(!modComplete&&[km,pm,wm,ev1,ev2].includes('SUB'))anySub=true;
   });
   if(allTrained)return'trained';
   const range=(typeof parseModDateRange==='function')?parseModDateRange(activeProgramme&&activeProgramme['module_'+modNum+'_dates']):null;
   if(range&&range.end&&range.end<_reportRefDate())return'completed';
+  if(anySub)return'submitted';
   if(anyProgress)return'progress';
   return'nyt';
 }
 
+// Unit standard status labels. Auto status comes from results (getModuleTrainingStatus);
+// the PM can override per unit standard, saved in the draft as narratives._usStatus.
+const US_STATUS={nyt:['Not Yet Trained','unit-nyt'],progress:['In Progress','unit-pending'],trained:['Trained','unit-complete'],submitted:['Submitted','unit-sub'],completed:['Completed','unit-complete']};
+function setUnitStatus(sel){
+  if(!narratives._usStatus)narratives._usStatus={};
+  if(sel.value)narratives._usStatus[sel.dataset.us]=sel.value;else delete narratives._usStatus[sel.dataset.us];
+  const td=sel.closest('td'),pill=td.querySelector('.unit-status');
+  const k=sel.value||sel.dataset.auto||'nyt';
+  pill.className='unit-status '+US_STATUS[k][1];pill.textContent=US_STATUS[k][0];
+  td.querySelector('.us-ovr-tag').textContent=sel.value?'Set by PM':'';
+  buildUnitsTable._c=null;
+  autoSave();
+}
 function buildUnitsTable(prog){
   const modColors=(activeProvider||PROVIDERS.apex).modShades||['#1A365D','#0F6B6B','#5B3A8C','#B84E0A','#8C3A5B','#3A8C5B','#8C7A3A','#3A5B8C'];
   const units=unitStandards.filter(u=>_usInProg(u,prog));
@@ -6898,7 +6923,7 @@ function buildUnitsTable(prog){
   // Memoisation — key: saqa_id + module statuses + per-unit content (id/title/level/credits/mod)
   // so edits to an *existing* unit standard (same count) also invalidate the cache.
   const _unitsSig=units.map(u=>`${u.id}:${u.title}:${u.level}:${u.credits}:${u.mod}`).join(',');
-  const _butKey=`${thVars()}|${prog.saqa_id}|${modNums.map(m=>modStatus[m]).join(',')}|${_unitsSig}`;
+  const _butKey=`${thVars()}|${prog.saqa_id}|${modNums.map(m=>modStatus[m]).join(',')}|${_unitsSig}|${JSON.stringify(narratives._usStatus||{})}`;
   if(buildUnitsTable._c?.k===_butKey)return buildUnitsTable._c.h;
   if(!units.length){
     const _h=`<div style="padding:20px;text-align:center;color:var(--muted);font-size:9pt;font-style:italic">
@@ -6916,14 +6941,11 @@ function buildUnitsTable(prog){
       lastMod=u.mod;
       modHeader=`<tr><td colspan="5" style="background:${modColors[(u.mod-1)%modColors.length]};color:#fff;font-weight:700;font-size:7.5pt;letter-spacing:.12em;text-transform:uppercase;padding:7px 11px">Module ${u.mod}</td></tr>`;
     }
-    const st=modStatus[u.mod]||'nyt';
-    const status=st==='trained'
-      ?`<span class="unit-status unit-complete">Trained</span>`
-      :st==='completed'
-      ?`<span class="unit-status unit-complete">Completed</span>`
-      :st==='progress'
-      ?`<span class="unit-status unit-pending">In Progress</span>`
-      :`<span class="unit-status unit-nyt">Not Yet Trained</span>`;
+    const auto=modStatus[u.mod]||'nyt';
+    const ovr=(narratives._usStatus||{})[u.id];
+    const st=ovr&&US_STATUS[ovr]?ovr:auto;
+    const opts=`<option value="">Auto (${US_STATUS[auto][0]})</option>`+Object.keys(US_STATUS).map(k=>`<option value="${k}" ${ovr===k?'selected':''}>${US_STATUS[k][0]}</option>`).join('');
+    const status=`<span class="unit-status ${US_STATUS[st][1]}">${US_STATUS[st][0]}</span><select class="us-ovr no-print" data-us="${esc(u.id)}" data-auto="${auto}" onchange="setUnitStatus(this)" title="Change this unit standard's status">${opts}</select><span class="us-ovr-tag no-print">${ovr&&US_STATUS[ovr]?'Set by PM':''}</span>`;
     return modHeader+`<tr><td style="font-family:var(--mono);font-size:8pt">${esc(u.id)}</td><td>${esc(u.title)}</td><td style="text-align:center">${u.level}</td><td style="text-align:center">${u.credits}</td><td style="text-align:center">${status}</td></tr>`;
   }).join('');
   const _tableH=`<table class="data-table">
@@ -8492,11 +8514,11 @@ function syncResult(sel){
   }
   if(printSpan&&printSpan.classList.contains('result-print')){
     const v=sel.value;
-    printSpan.className='result-print badge '+(v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na');
+    printSpan.className='result-print badge '+(_eisaBadge(v));
     printSpan.textContent=v||'—';
   }else if(printSpan&&printSpan.classList.contains('exam-print')){
     const v=sel.value;
-    const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
+    const bc=_eisaBadge(v);
     
     
     printSpan.className='exam-print badge '+(v?bc:'badge-na');
@@ -8526,7 +8548,7 @@ function syncExamPct(inp){
     if(printSpan){
       const v=sel.value;
       const p=inp.value;
-      const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
+      const bc=_eisaBadge(v);
       printSpan.className='result-print badge '+(v?bc:'badge-na');
       printSpan.textContent=v||'—';
     }
@@ -16892,8 +16914,8 @@ function parseEisaPaste(){
   const idCounts={};
   dataLines.forEach(cols=>{const id=(cols[0]||'').trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
 
-  const VALID_RESULT=['C','NYC','NS','RW','N/A',''];
-  const normResult=v=>{const u=(v||'').toUpperCase().trim();if(u==='COMPETENT'||u==='C')return'C';if(u==='NYC'||u==='NOT YET COMPETENT')return'NYC';if(u==='NS'||u==='NON-SUBMISSION'||u==='NON SUBMISSION')return'NS';if(u==='RW'||u==='REMEDIATION')return'RW';if(u==='N/A'||u==='NA')return'N/A';return'';}
+  const VALID_RESULT=['C','NYC','NS','RW','SUB','N/A',''];
+  const normResult=v=>{const u=(v||'').toUpperCase().trim();if(u==='COMPETENT'||u==='C')return'C';if(u==='NYC'||u==='NOT YET COMPETENT')return'NYC';if(u==='NS'||u==='NON-SUBMISSION'||u==='NON SUBMISSION')return'NS';if(u==='RW'||u==='REMEDIATION')return'RW';if(u==='SUB'||u==='SUBMITTED')return'SUB';if(u==='N/A'||u==='NA')return'N/A';return'';}
   const normPct=v=>{const s=(v||'').replace('%','').trim();return s===''?'':s;}
 
   _eisaPasteRows=[];
