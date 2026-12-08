@@ -5737,6 +5737,48 @@ const EISA_RESULT_LABELS={C:'Competent',NYC:'Not Yet Competent',NS:'Non-Submissi
 // SUB = learner submitted, awaiting assessment. Not outstanding, and not counted towards risk.
 function _eisaBadge(v){return v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':v==='SUB'?'badge-sub':'badge-na';}
 function isEisaOutstanding(v){return v==='NYC'||v==='NS'||v==='RW';}
+// Option 4 (Dec 2026): one KM/PM/WM result per module, but when it's NYC/NS/RW
+// the PM can tick which of that type's units are outstanding (e.g. KM07 but not
+// KM05). Saved in narratives._eisa as "<learner>_m<mod>_<km|pm|wm>_units" =
+// "KM07,…" (no data-eisa element uses that key). Badge reads "NYC · KM07".
+function _typeUnitIds(modNum,type){return(typeof unitStandards!=='undefined'?unitStandards:[]).filter(u=>+u.mod===+modNum&&_usInProg(u,activeProgramme)&&String(u.id||'').trim().toLowerCase().startsWith(type)).map(u=>String(u.id).trim());}
+function _unitPicks(key){const s=((narratives&&narratives._eisa)||{})[key+'_units']||'';return s?s.split(',').filter(Boolean):[];}
+function _resultText(v,key){const p=isEisaOutstanding(v)?_unitPicks(key):[];return(v||'—')+(p.length?' · '+p.join(' · '):'');}
+function _unitPickHtml(key,ids,v){
+  if(ids.length<2)return'';
+  const p=_unitPicks(key);
+  return`<details class="unit-pick no-print" data-pick="${key}" style="position:relative;display:${isEisaOutstanding(v)?'block':'none'};margin-top:3px;font-size:7.5pt"><summary style="cursor:pointer;color:var(--navy2,#2D4A7A);font-weight:700;list-style:none">Which units?</summary><div style="position:absolute;z-index:20;left:50%;transform:translateX(-50%);top:18px;background:#fff;border:1px solid #DEE5EF;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:8px 10px;min-width:120px;text-align:left">${ids.map(id=>`<label style="display:flex;gap:6px;align-items:center;margin:3px 0;font-size:8.5pt;white-space:nowrap"><input type="checkbox" value="${esc(id)}" ${p.includes(id)?'checked':''} onchange="setUnitPick(this)"> ${esc(id)}</label>`).join('')}<div style="font-size:7pt;color:#718096;margin-top:4px;white-space:normal">Tick the units not yet achieved.</div></div></details>`;
+}
+function setUnitPick(cb){
+  const box=cb.closest('.unit-pick'),key=box.dataset.pick;
+  const ids=[...box.querySelectorAll('input:checked')].map(i=>i.value);
+  if(!narratives._eisa)narratives._eisa={};
+  if(ids.length)narratives._eisa[key+'_units']=ids.join(',');else delete narratives._eisa[key+'_units'];
+  const sel=document.querySelector(`select[data-eisa="${key}"]`),ps=box.parentElement.querySelector('.result-print');
+  if(ps&&sel)ps.textContent=_resultText(sel.value,key);
+  buildUnitsTable._c=null;
+  autoSave();
+}
+// Per-unit auto status: a unit counts as Trained when, for every learner, each
+// applicable KM/PM/WM result is C or an outstanding result whose ticked units
+// don't include this one, exams are C/blank/N/A, and at least one tick was used
+// (so behaviour is unchanged when no units are ticked).
+function _unitAutoStatus(u,ms,prog){
+  if(ms==='trained'||!prog||isLegacyProgramme(prog))return ms;
+  const L=getProgrammeLearners();if(!L.length)return ms;
+  const id=String(u.id||'').trim(),applies=moduleAppliesTypes(prog,u.mod);let used=false;
+  const ok=L.every(l=>{
+    const ek=`${l.id}_m${u.mod}`,res=(eisaState[l.id]||{})[u.mod]||{};
+    const g=f=>{const s=(narratives._eisa||{})[`${ek}_${f}`];return s!==undefined?s:(res[f]||'');};
+    if(!['C','','N/A'].includes(g('examv1'))||!['C','','N/A'].includes(g('examv2')))return false;
+    return['km','pm','wm'].filter(k=>applies[k]).every(k=>{
+      const v=g(k);if(v==='C')return true;
+      if(isEisaOutstanding(v)){const p=_unitPicks(`${ek}_${k}`);if(p.length&&!p.includes(id)){used=true;return true;}}
+      return false;
+    });
+  });
+  return ok&&used?'trained':ms;
+}
 function eisaResultLabel(v){return EISA_RESULT_LABELS[v]||'';}
 // Shared "overall module status for this learner" used by the Assessment
 // Results table, its live onchange handler, and the Learner Report Card —
@@ -6435,7 +6477,7 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
     const mkResult=(field,val)=>{
       const v=mkVal(field,val);
       const bc=_eisaBadge(v);
-      return`<div style="text-align:center"><select class="result-select result-screen" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}</select><span class="result-print badge ${bc}">${v||'&#8212;'}</span></div>`;
+      return`<div style="text-align:center"><select class="result-select result-screen" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}</select><span class="result-print badge ${bc}">${esc(_resultText(v,`${ek}_${field}`))}</span>${_unitPickHtml(`${ek}_${field}`,_typeUnitIds(modNum,field),v)}</div>`;
     };
     const mkExam=(field,pctField,val,pct)=>{
       const v=mkVal(field,val);
@@ -6927,7 +6969,7 @@ function buildUnitsTable(prog){
   // Memoisation — key: saqa_id + module statuses + per-unit content (id/title/level/credits/mod)
   // so edits to an *existing* unit standard (same count) also invalidate the cache.
   const _unitsSig=units.map(u=>`${u.id}:${u.title}:${u.level}:${u.credits}:${u.mod}`).join(',');
-  const _butKey=`${thVars()}|${prog.saqa_id}|${modNums.map(m=>modStatus[m]).join(',')}|${_unitsSig}|${JSON.stringify(narratives._usStatus||{})}`;
+  const _butKey=`${thVars()}|${prog.saqa_id}|${modNums.map(m=>modStatus[m]).join(',')}|${_unitsSig}|${JSON.stringify(narratives._usStatus||{})}|${JSON.stringify(Object.entries(narratives._eisa||{}).filter(([k])=>k.endsWith('_units')))}`;
   if(buildUnitsTable._c?.k===_butKey)return buildUnitsTable._c.h;
   if(!units.length){
     const _h=`<div style="padding:20px;text-align:center;color:var(--muted);font-size:9pt;font-style:italic">
@@ -6945,7 +6987,7 @@ function buildUnitsTable(prog){
       lastMod=u.mod;
       modHeader=`<tr><td colspan="5" style="background:${modColors[(u.mod-1)%modColors.length]};color:#fff;font-weight:700;font-size:7.5pt;letter-spacing:.12em;text-transform:uppercase;padding:7px 11px">Module ${u.mod}</td></tr>`;
     }
-    const auto=modStatus[u.mod]||'nyt';
+    const auto=_unitAutoStatus(u,modStatus[u.mod]||'nyt',prog);
     const ovr=(narratives._usStatus||{})[u.id];
     const st=ovr&&US_STATUS[ovr]?ovr:auto;
     const opts=`<option value="">Auto (${US_STATUS[auto][0]})</option>`+Object.keys(US_STATUS).map(k=>`<option value="${k}" ${ovr===k?'selected':''}>${US_STATUS[k][0]}</option>`).join('');
@@ -8519,7 +8561,9 @@ function syncResult(sel){
   if(printSpan&&printSpan.classList.contains('result-print')){
     const v=sel.value;
     printSpan.className='result-print badge '+(_eisaBadge(v));
-    printSpan.textContent=v||'—';
+    printSpan.textContent=_resultText(v,sel.dataset.eisa);
+    const pk=sel.parentElement&&sel.parentElement.querySelector('.unit-pick');
+    if(pk)pk.style.display=isEisaOutstanding(v)?'block':'none';
   }else if(printSpan&&printSpan.classList.contains('exam-print')){
     const v=sel.value;
     const bc=_eisaBadge(v);
