@@ -14667,7 +14667,7 @@ function _clearLoginBtnWait(){
 // invisible check hasn't finished, expired or errored, Sign in waits for it
 // (retrying the widget) and then continues automatically.
 let _tsWaiters=[],_tsErrCount=0;
-function _onTurnstileOk(token){_turnstileToken=token;_tsErrCount=0;_clearLoginBtnWait();const w=_tsWaiters;_tsWaiters=[];w.forEach(f=>f(token));}
+function _onTurnstileOk(token){clearTimeout(_tsStallTimer);_tsStallCount=0;_turnstileToken=token;_tsErrCount=0;_clearLoginBtnWait();const w=_tsWaiters;_tsWaiters=[];w.forEach(f=>f(token));}
 function _onTurnstileErr(){_turnstileToken='';_tsErrCount++;if(_tsErrCount<=3)setTimeout(_resetLoginTurnstile,1500);return true;}
 function _onTurnstileExpired(){_turnstileToken='';_resetLoginTurnstile();}
 function _resetLoginTurnstile(){
@@ -14698,6 +14698,35 @@ function _onResetTurnstileExpired(){_resetTurnstileToken='';}
 let _tsLibReady=false;
 let _loginWidgetId=null;
 let _resetWidgetId=null;
+// Stall watchdog: Cloudflare can hang on "Verifying" without firing any
+// callback (seen 8 Dec 2026). If no token after 9s, reset the check (twice);
+// after that, show the visible Cloudflare box so the user can complete it.
+let _tsStallTimer=null,_tsStallCount=0;
+function _armTsWatchdog(){
+  clearTimeout(_tsStallTimer);
+  _tsStallTimer=setTimeout(()=>{
+    if(_turnstileToken)return;
+    _tsStallCount++;
+    if(_tsStallCount<=2){_resetLoginTurnstile();_armTsWatchdog();}
+    else _showTurnstileBox();
+  },9000);
+}
+function _showTurnstileBox(){
+  try{
+    if(!window.turnstile)return;
+    const el=document.getElementById('login-turnstile');if(!el)return;
+    if(_loginWidgetId!==null){window.turnstile.remove(_loginWidgetId);_loginWidgetId=null;}
+    _loginWidgetId=window.turnstile.render(el,{
+      sitekey:el.getAttribute('data-sitekey'),
+      appearance:'always',
+      callback:_onTurnstileOk,
+      'error-callback':_onTurnstileErr,
+      'expired-callback':_onTurnstileExpired,
+      'timeout-callback':_onTurnstileExpired,
+      'unsupported-callback':_onTurnstileErr
+    });
+  }catch(e){console.warn('turnstile box:',e.message);}
+}
 function _onTurnstileLibReady(){
   _tsLibReady=true;
   _renderTurnstileWidgets();
@@ -14711,8 +14740,11 @@ function _renderTurnstileWidgets(){
       appearance:'interaction-only',
       callback:_onTurnstileOk,
       'error-callback':_onTurnstileErr,
-      'expired-callback':_onTurnstileExpired
+      'expired-callback':_onTurnstileExpired,
+      'timeout-callback':_onTurnstileExpired,
+      'unsupported-callback':_onTurnstileErr
     });
+    _armTsWatchdog();
   }
   const resetEl=document.getElementById('reset-turnstile');
   if(resetEl&&_resetWidgetId===null){
@@ -14736,10 +14768,11 @@ async function _authSignIn(){
   if(!_turnstileToken){
     btn.disabled=true;btn.textContent='Verifying…';
     if(!window.turnstile||_loginWidgetId===null)_renderTurnstileWidgets();else if(_tsErrCount>3){_tsErrCount=0;_resetLoginTurnstile();}
-    await _waitForTurnstile(25000);
+    if(_tsStallCount>2)_showTurnstileBox();
+    await _waitForTurnstile(30000);
     if(!_turnstileToken){
       btn.disabled=false;btn.textContent='Sign in';
-      _showLoginErr('The security check could not finish. Please refresh the page (Ctrl+F5) and try again. If it keeps happening, try another browser or switch off ad/script blockers for this site.');
+      _showLoginErr('The security check could not finish. If a Cloudflare box shows above Sign in, complete it and click Sign in again. Otherwise refresh the page (Ctrl+F5) and try again. If it keeps happening, try another browser or switch off ad/script blockers for this site.');
       return;
     }
   }
