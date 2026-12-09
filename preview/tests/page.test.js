@@ -169,9 +169,9 @@ const ok = (c, m) => { if (!c) throw Error(m); };
   });
   await t('Programme: edit writes typed columns and old-app field keys', async () => {
     const { w, d, log } = await boot(sess('admin')); w.location.hash = 'programmes'; await tick();
-    w.dvProgEdit(100); const f = d.getElementById('pform'); f.elements.progid.value = 'APX-100'; f.elements.client.value = '7'; f.elements.pst.value = 'Active';
+    w.dvProgEdit(100); const f = d.getElementById('pform'); f.elements.client.value = 'Client A'; f.elements.lseta.value = 'MERSETA'; f.elements.pst.value = 'Active';
     f.dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
-    const u = log.find(x => x.table === 'programmes'); ok(u && u.val.display_id === 'APX-100' && u.val.fields['Prog ID'] === 'APX-100' && u.val.client_id === 7, JSON.stringify(u && u.val));
+    const u = log.find(x => x.table === 'programmes'); ok(u && !('display_id' in u.val) && !('accreditation_end_date' in u.val) && u.val.fields['Levy SETA'] === 'MERSETA' && u.val.client_id === 7, JSON.stringify(u && u.val));
   });
   await t('Recommendation: Request close sends closure to Sign-off queue', async () => {
     const { w, d, log } = await boot(sess('admin')); w.location.hash = 'recs'; await tick();

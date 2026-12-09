@@ -19,7 +19,7 @@ ok(labels.length + ef.length >= 18 && !nof.length, `flag help for ${labels.lengt
 // every PM-screen field has a meaning; programme edit labels covered
 const edit = [...rd('delivery.js').matchAll(/i\('[a-z]+', '([^']+?)\s?\*?'/g)].map(m => m[1].replace(/ \*$/, ''));
 const nf = edit.filter(l => !KB.PAGES.programmes.fields[l]);
-ok(edit.length > 15 && !nf.length, `field help for ${edit.length} programme edit fields` + (nf.length ? ': missing ' + nf.join(', ') : ''));
+ok(edit.length > 12 && !nf.length, `field help for ${edit.length} programme edit fields` + (nf.length ? ': missing ' + nf.join(', ') : ''));
 // every guide step has text; selectors are strings
 const bad = Object.entries(KB.PAGES).flatMap(([r, p]) => Object.entries(p.guides).flatMap(([k, g]) => g.steps.filter(s => !s.t).map(() => r + '.' + k)));
 ok(!bad.length, 'every guide step has text');
