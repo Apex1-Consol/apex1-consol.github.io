@@ -408,10 +408,6 @@
               <strong style="font-size:12.5px;">Live Initiation &amp; Rollout Document Preview</strong>
               <span style="font-size:11.5px;color:#CBD5E1;">— Updates as you type. Click any specification card to jump to its stage, or edit Rollout cells inline.</span>
             </div>
-            <div style="display:flex;gap:8px;">
-              <button type="button" class="btn small" id="quickImportRolloutBtn">📥 Import Rollout Excel</button>
-              <button type="button" class="btn gold small" id="quickAddModuleBtn">+ Add Rollout Module</button>
-            </div>
           </div>
 
           <article class="doc-page" id="liveDocPage"></article>
@@ -931,6 +927,11 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       d[id] = 'Yes'; delete d[id + 'Due']; delete d[id + 'Note'];
       rec.updatedAt = Date.now(); saveData(); renderForm();
       showToast(`${ok} file(s) uploaded`);
+      const xl = id === 'approvedScheduleReceived' && files.find(x => /\.xlsx?$/i.test(x.name) && !FIN_RX.test(x.name));
+      if (xl && !(rec.rollout && rec.rollout.modules && rec.rollout.modules.length)) {   // same file feeds the Rollout Schedule: no second upload
+        try { const inp = document.getElementById('rolloutFileInput'), dt = new DataTransfer(); dt.items.add(xl); inp.files = dt.files; inp.dispatchEvent(new Event('change')); }
+        catch (e) { showToast('Could not read the rollout from this file. Import it on the Rollout Schedule step.'); }
+      }
     }
     async function docRemove(rec, id, idx) {
       if (isRecordLocked(rec)) return;
@@ -1229,6 +1230,11 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         if (s.rollout) {
           if (!rec.rollout || rec.rollout.modules.length === 0) {
             warnings.push('Rollout Schedule has no modules configured yet.');
+          }
+          if (/occupational/i.test([d.programmeName, d.programmeNameOther, rec.rollout && rec.rollout.qualificationTitle].join(' ')) && !(rec.rollout && String(rec.rollout.fisaDate || '').trim())) {
+            errors.push(`${s.label}: "FISA date" is required for occupational programmes.`); links.push({s: stages.indexOf(s), f: 'ro_fisa'});
+          }
+          if (!rec.rollout || rec.rollout.modules.length === 0) {
           } else if (rec.rollout.modules.some(m => m.subjects.length === 0)) {
             warnings.push('One or more Rollout modules have 0 subjects.');
           }
@@ -2677,11 +2683,16 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         <div class="stage-head">
           <div class="stage-eyebrow">Final deliverable (not a stage)</div>
           <h2>Rollout Schedule</h2>
-          <p>Import a spreadsheet, configure custom columns, or edit modules and subjects directly here or in the live preview on the right.</p>
+          <p>The Approved Implementation Schedule (Excel) uploaded under Documents fills this automatically. Check and edit it here, or import it here if it was a PDF.</p>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="ro_fisa">FISA date</label><input type="text" id="ro_fisa" data-id="ro_fisa" ${disAttr} value="${escAttr(ro.fisaDate)}" placeholder="YYYY-MM-DD"></div>
+          <div class="field"><label for="ro_sub">Final submission date</label><input type="text" id="ro_sub" ${disAttr} value="${escAttr(ro.submissionDate)}" placeholder="YYYY-MM-DD"></div>
+          <div class="field full-span"><label for="ro_res">Results date</label><input type="text" id="ro_res" ${disAttr} value="${escAttr(ro.resultsDate)}" placeholder="YYYY-MM-DD"></div>
         </div>
 
         <div class="rollout-toolbar">
-          <div class="hint">${ro.sourceMeta ? `Linked to original file: <b>${esc(ro.sourceMeta.fileName)}</b> (sheet: <b>${esc(ro.sourceMeta.sheetName)}</b>).` : 'Import an Excel rollout schedule or build modules manually.'}</div>
+          <div class="hint">${ro.sourceMeta ? `Linked to original file: <b>${esc(ro.sourceMeta.fileName)}</b> (sheet: <b>${esc(ro.sourceMeta.sheetName)}</b>).` : 'No rollout yet. Upload the Approved Implementation Schedule (Excel) under Documents, or import it here.'}</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             <button type="button" class="btn primary small" id="importRolloutBtn" ${disAttr}>📥 Import from Excel</button>
             <button type="button" class="btn gold small" id="addModuleBtn" ${disAttr}>+ Add Module</button>
@@ -2714,12 +2725,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           <div id="colsWrap" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
 
-        <div class="grid2">
-          <div class="field"><label for="ro_fisa">FISA / EISA Date</label><input type="text" id="ro_fisa" ${disAttr} value="${escAttr(ro.fisaDate)}" placeholder="YYYY-MM-DD"></div>
-          <div class="field"><label for="ro_sub">Final Submission Date</label><input type="text" id="ro_sub" ${disAttr} value="${escAttr(ro.submissionDate)}" placeholder="YYYY-MM-DD"></div>
-          <div class="field full-span"><label for="ro_res">Results Date</label><input type="text" id="ro_res" ${disAttr} value="${escAttr(ro.resultsDate)}" placeholder="YYYY-MM-DD"></div>
-        </div>
-
+        
         <div id="modulesWrap"></div>
       `;
 
@@ -3084,6 +3090,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           <div class="doc-meta-right">
             <div style="font-weight:800;font-size:14px;color:var(--yellow);">${esc(d.clientName || 'Client Name Incomplete')}</div>
             <div>Induction: ${esc(indDate || 'Unset')}${indTime ? ' &middot; ' + esc(indTime) : ''}</div>
+            <div>FISA: ${esc(ro.fisaDate || 'Unset')} &middot; Submission: ${esc(ro.submissionDate || 'Unset')} &middot; Results: ${esc(ro.resultsDate || 'Unset')}</div>
           </div>
         </header>
 
@@ -3409,12 +3416,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     document.getElementById('downloadRolloutBtn').addEventListener('click', () => downloadRolloutSchedule(currentRec()));
     document.getElementById('downloadStyledXlsxBtn').addEventListener('click', () => downloadStyledRolloutXlsx(currentRec()));
     document.getElementById('topSubmitSignoffBtn').addEventListener('click', () => openHandoverModal(currentRec()));
-    document.getElementById('quickAddModuleBtn').addEventListener('click', () => addNewModuleToCurrent());
-    document.getElementById('quickImportRolloutBtn').addEventListener('click', () => {
-      if (isRecordLocked(currentRec())) return;
-      document.getElementById('rolloutFileInput').value = '';
-      document.getElementById('rolloutFileInput').click();
-    });
     document.getElementById('togglePreviewModeBtn').addEventListener('click', e => {
       const isFull = document.body.classList.toggle('preview-only');
       e.currentTarget.textContent = isFull ? '✏ Exit Full Document Mode' : '👁 Full Document Mode';
