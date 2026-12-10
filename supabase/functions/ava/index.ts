@@ -61,6 +61,7 @@ const CLAUDE_MODELS = {
   haiku: { id: "claude-haiku-5-5", effort: "low", usd_in: 0.10, usd_out: 0.50, usd_cache_read: 0.01, usd_cache_write: 0.125 },
   sonnet: { id: "claude-sonnet-5-5", effort: "medium", usd_in: 2.00, usd_out: 10.00, usd_cache_read: 0.10, usd_cache_write: 2.50 },
 } as const;
+const CREDITS_MSG = "AI is temporarily unavailable. Carry on as normal; it will be back soon.";
 const MODE_MODEL: Record<string, keyof typeof CLAUDE_MODELS> = { brief: "sonnet", attention: "sonnet" };
 type AiInfo = { provider: string; model: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; est_usd: number };
 async function callClaude(prompt: string, system: string, mode: string, maxTokens: number): Promise<{ text: string; ai: AiInfo }> {
@@ -78,6 +79,8 @@ async function callClaude(prompt: string, system: string, mode: string, maxToken
       throw new HttpError(503, "Ava is busy right now. Please try again in a minute.");
     }
     const body = await res.json().catch(() => ({}));
+    // Credits are topped up by hand: say so plainly, and the caller logs it (ai_usage.details.error = 'credits').
+    if (!res.ok && /credit balance|billing|spend limit|usage limit/i.test(String(body?.error?.message || ""))) throw new HttpError(402, CREDITS_MSG);
     if (!res.ok) throw Error(`Claude API ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
     const u = body.usage || {};
     const ai: AiInfo = { provider: "claude", model: m.id, input_tokens: u.input_tokens || 0, output_tokens: u.output_tokens || 0,
@@ -189,11 +192,12 @@ Deno.serve(async (req: Request) => {
   let user: any = null;
   if (token) { const { data } = await authClient.auth.getUser(token); user = data?.user || null; }
   if (!user) return j({ ok: false, error: "Unauthorized" }, 401);
+  let cap: any = null;
   try {
     const body = await req.json();
     const direct = (!body.mode || body.mode === "ask") ? handbookDirect(avaClean(body.question, 800)) : null;
     if (direct) return j({ ok: true, type: "ava", answer: direct, handbook: true });
-    const cap = await checkAndLogUsage(user.id, String(body.facts || "").length + String(body.question || "").length);
+    cap = await checkAndLogUsage(user.id, String(body.facts || "").length + String(body.question || "").length);
     if (typeof cap === "string") return j({ ok: false, error: cap }, 429);
     const { answer, unverified, ai } = await generateAva(body);
     // Model, tokens and estimated cost on this request's ai_usage row (details.ai), as in ai-generate.
@@ -201,6 +205,7 @@ Deno.serve(async (req: Request) => {
     return j({ ok: true, type: "ava", answer, ...(unverified.length ? { fact_check: { unverified_numbers: unverified } } : {}) });
   } catch (err) {
     console.error("ava error:", err);
+    if (err instanceof HttpError && err.status === 402 && cap && typeof cap !== "string") await supabase.from("ai_usage").update({ details: { error: "credits" } }).eq("id", cap);
     if (err instanceof HttpError) return j({ ok: false, error: err.message }, err.status);
     return j({ ok: false, error: "Ava could not answer right now. Please try again." }, 500);
   }
