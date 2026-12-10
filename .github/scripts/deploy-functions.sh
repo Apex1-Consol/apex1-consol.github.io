@@ -6,9 +6,9 @@ set -uo pipefail
 NO_VERIFY_JWT=" ai-generate ava "   # these check the user's JWT themselves
 live_version() { curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   "https://api.supabase.com/v1/projects/$PROJECT_REF/functions/$1" | jq -r '.version // empty'; }
-[ -n "${SUPABASE_ACCESS_TOKEN:-}" ] || { echo "FAIL: SUPABASE_ACCESS_TOKEN not available"; exit 1; }
 fns=$(git diff --name-only HEAD~1 HEAD -- supabase/functions | grep -v '/README\.md$' | cut -d/ -f3 | grep -v '^_' | sort -u)
 [ -z "$fns" ] && { echo "No function code changed."; exit 0; }
+[ -n "${SUPABASE_ACCESS_TOKEN:-}" ] || { echo "FAIL: SUPABASE_ACCESS_TOKEN not available"; exit 1; }
 bad=""
 for fn in $fns; do
   [ -f "supabase/functions/$fn/index.ts" ] || { echo "SKIP $fn (removed)"; continue; }
