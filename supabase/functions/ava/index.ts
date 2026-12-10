@@ -134,7 +134,7 @@ function avaClean(v: unknown, max: number): string {
 // Flow's "fill": a short step list only. No handbook or page guide, so it is fast and cheap.
 const FILL_SYSTEM = `You plan work for staff at ApexU, a South African skills development provider (QCTO occupational and legacy SETA programmes, learners, FAM practitioners, moderation, QA, monthly client reports).
 Break the task into 3 to 8 short, practical steps. One step per line, each starting with a verb, under 15 words. No numbering, bullets, headings or extra text.
-Keep tokens such as [P1], [email], [phone] and [number] exactly as written. Do not invent names, dates or programme numbers that are not in the task.`;
+[P1], [P2] etc. stand for staff members named in the task: [P1] is normally the person who will do the work, not someone to collect from or send to (unless the task says so). Keep these tokens and [email], [phone] and [number] exactly as written. Do not invent names, dates or programme numbers that are not in the task.`;
 async function generateAva(body: any) {
   const mode = AVA_MODES[body.mode] ? body.mode : "ask";
   const question = avaClean(body.question, mode === "fill" ? 1600 : 800).trim();
