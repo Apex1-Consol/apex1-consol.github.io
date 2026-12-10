@@ -1,6 +1,6 @@
 # Protected live-version check. workflow_run always uses the workflow file and script from the
 # default branch, so PR code never runs here; the PR diff and README are read as data via the GitHub API.
-# Token: environment secret SUPABASE_ACCESS_TOKEN in "supabase-deploy" (deployment branches: main only).
+# Token: environment secret SUPABASE_ACCESS_TOKEN in "supabase-readonly" (deployment branches: main only).
 # Result: commit status "function-version-gate" on the PR head. Make that status required on main.
 name: function-version-gate
 on:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    environment: supabase-deploy
+    environment: supabase-readonly
     steps:
       - uses: actions/checkout@v4
         with:
