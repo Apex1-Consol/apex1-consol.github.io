@@ -1,5 +1,5 @@
 # ava (Supabase edge function)
-<!-- live-version: 11 -->
+<!-- live-version: 12 -->
 
 Ava, the ApexOne assistant. Claude Haiku for ask/page/draft/fill, Sonnet for brief/attention; Gemini only if ANTHROPIC_API_KEY is unset (rollback). Handbook in `handbook.ts`.
 

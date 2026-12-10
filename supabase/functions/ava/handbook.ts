@@ -33,7 +33,7 @@ export const GLOSSARY: Record<string, string> = {
   "ClickUp sync": "Every change in ApexOne to programmes, learners, clients and other linked records is queued and sent to the matching ClickUp task, so nobody retypes it. Queued = waiting to send; Retrying = ClickUp refused it for now (usually its rate limit), retries every 2 minutes by itself; Failed = an admin checks the error on Data & Sync Health and clicks Requeue; Delivered / Synced = in ClickUp. Nothing to do while Failed is 0.",
   "Flow": "Personal action board (My Flow). Send anything to it with + Action in Flow.",
   "Lifecycle strip": "Row of stage buttons at the top of a role's start page (in /next/), showing how many items are at each stage. Click a stage to filter.",
-  "Stale programme": "A programme past its start date whose status was not moved on (still initiated). The PM updates it.",
+  "Stale programme": "An occupational (QCTO) programme past its start date that is still initiated, i.e. never handed over. Legacy (SETA) programmes stay initiated while running, so they are not stale. The hand-over is completed (or the programme closed if it ended).",
   "Legacy": "A legacy (SETA) programme or qualification, as opposed to a QCTO occupational one.",
 };
 
