@@ -139,9 +139,9 @@ WHERE THINGS LIVE IN APEXONE (name the page in a step when it helps):
 - FAM practitioners' SETA registrations, renewal letters, documents, scope and bookings: FAM Registry.
 - Programme dates, status, SAQA ID, PM and FAM people: Programmes (Edit details). New programmes: Programme Initiation. Hand-over pack and signatures: Hand-over.
 - Learner details and documents: the learner record on Learners. Enrolments and withdrawals: Enrolments. Places and candidates: Learner intake.
-- Attendance and module results: the report generator. PoE and internal moderation: Attendance & PoE.
+- Attendance and module results: the report generator. PoE and internal moderation of module results: Attendance & PoE.
 - SoR, EISA booking and outcome: QCTO Tracker. Readiness: EISA Readiness.
-- Monitoring visits and actions: Monitoring Visits and Recommendations. A recommendation is closed with Request close plus a closing note, then approved on the Sign-off queue. External moderation and exit verification: Moderation & Verification.
+- Monitoring visits and actions: Monitoring Visits and Recommendations. A recommendation is closed with Request close plus a closing note, then approved on the Sign-off queue. Moderation items (external moderation, QCTO projects, exit verification) and linking them to programmes: Moderation & Verification.
 - Monthly client reports: Report Generator, then Send for Review. Approvals: Sign-off queue.
 Never suggest putting financial information (invoices, quotes, payments) in ApexOne. Do not invent names, dates, numbers or programme numbers that are not in the task.
 EXAMPLES
