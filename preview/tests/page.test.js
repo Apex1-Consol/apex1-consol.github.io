@@ -475,6 +475,20 @@ const ok = (c, m) => { if (!c) throw Error(m); };
     ok(fb, 'no Find cover button on the At risk tab'); if (fb) { fb.click(); ok(/Cover for /.test(d.getElementById('famprof').textContent) && /Registered as /.test(d.getElementById('famprof').textContent), 'Find cover did not open'); w.famCal('cf', ''); ok(!/Cover for /.test(d.getElementById('famprof').textContent), 'cover list did not close'); }
     } finally { DATA.fam_bookings = keepBK; }
   });
+  await t('FAM review: Today lists bookings ended since 1 Dec 2026 only, and Add review pre-fills type and programme', async () => {
+    const keepBK = DATA.fam_bookings, keepLJ = DATA.v_learner_journey, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    DATA.fam_bookings = [{ id: 902, assessor_id: 2, role: 'Assessor', title: 'Review test programme', programme_id: 50, start_date: day(-40), end_date: day(-3), status: 'Confirmed' },
+      { id: 903, assessor_id: 1, role: 'Facilitator', title: 'Old programme', start_date: '2026-09-01', end_date: '2026-11-20', status: 'Confirmed' }];
+    DATA.v_learner_journey = [{ programme_id: 50, mods_with_result: 3, mods_outstanding: 0 }, { programme_id: 50, mods_with_result: 2, mods_outstanding: 1 }];
+    try {
+      const { w, d } = await boot(sess('admin')); await tick(); await tick(); w.location.hash = '#fam'; await tick(); await tick();
+      w.toggleRP(); await tick(); await tick(); const td = d.getElementById('famtoday').textContent;
+      ok(/Review test programme/.test(td) && !/Old programme/.test(td), 'review list: ' + td.slice(0, 300));
+      d.querySelector('#famtoday button[onclick*="famQAdd(2,902)"]').click(); await tick(); await tick();
+      const f = d.getElementById('famform'); ok(f && f.elements.kind.value === 'Moderation' && f.elements.prog.value === 'Review test programme', f ? f.elements.kind.value + ' / ' + f.elements.prog.value : 'no form');
+      ok(f.elements.learners.value === '2' && f.elements.competent.value === '1', 'pre-fill learners/competent: ' + f.elements.learners.value + '/' + f.elements.competent.value);
+    } finally { DATA.fam_bookings = keepBK; DATA.v_learner_journey = keepLJ; }
+  });
   await t('FAM renewals: Send link, review queue, approve updates the registration', async () => {
     const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), keep = { a: DATA.assessors, r: DATA.fam_seta_registrations, n: DATA.fam_renewals };
     DATA.assessors = [...keep.a, { id: 6, full_name: 'Renew Six', role: 'Assessor', email: 'six@example.com' }];

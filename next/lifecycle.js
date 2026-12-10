@@ -3,6 +3,7 @@
    Read-only: counts come from P.data + 4 small selects. Click a stage to list its programmes. */
 (function () {
   const P = () => window.__preview || {}, D = () => P().data || {}, sb = () => window.__sb;
+  const FAM_REVIEW_FROM = '2026-12-01'; // FAM quality reviews started then; earlier bookings are not chased
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const iso = d => d.toISOString().slice(0, 10), t0 = iso(new Date()), in30 = iso(new Date(Date.now() + 30 * 864e5));
   const L = { at: 0, busy: false, HS: [], SG: [], RQ: [], PL: [], LJ: [], BK: [], FQ: [], AS: [], FR: [], open: {} };
@@ -24,7 +25,7 @@
       q(s.from('fam_quality').select('assessor_id,created_at')),
       q(s.from('assessors').select('id,full_name')),
       q(s.from('v_fam_learner_results').select('*'))]);
-    window.apxLJ = L.LJ; window.apxFamDue = L.BK.filter(b => b.end_date && b.end_date < t0 && !L.FQ.some(q => q.assessor_id === b.assessor_id && String(q.created_at).slice(0, 10) >= String(b.end_date))); window.shRefresh && shRefresh();
+    window.apxLJ = L.LJ; window.apxFamDue = L.BK.filter(b => b.end_date && b.end_date < t0 && b.end_date >= FAM_REVIEW_FROM && !L.FQ.some(q => q.assessor_id === b.assessor_id && String(q.created_at).slice(0, 10) >= String(b.end_date))); window.shRefresh && shRefresh();
     L.at = Date.now(); L.busy = false;
   }
 
@@ -38,7 +39,8 @@
     const PR = (D().progs || []), by = new Map(PR.map(p => [p.id, p]));
     const pack = new Map(L.HS.map(h => [h.programme_id, h.status]));
     const sigs = new Map(); L.SG.forEach(g => sigs.set(g.programme_id, (sigs.get(g.programme_id) || 0) + 1));
-    const st = p => String(p.status || '');
+    // legacy (SETA) programmes have no hand-over and stay 'initiated' while running: once started, treat them as in delivery
+    const st = p => { const s = String(p.status || ''); return s === 'initiated' && p.programme_type === 'legacy' && p.start_date && p.start_date <= t0 ? 'active' : s; };
     if (kind === 'pm') {
       const g = [
         ['Initiated', 'No hand-over pack yet', PR.filter(p => st(p) === 'initiated' && !pack.has(p.id)), p => [link(p), when(p)]],
@@ -83,12 +85,13 @@
     if (kind === 'fam') { // FAM bookings: reviewed = a quality review for that person on or after the booking ended
       const AN = new Map(L.AS.map(a => [a.id, a.full_name])), rv = b => L.FQ.some(q => q.assessor_id === b.assessor_id && String(q.created_at).slice(0, 10) >= String(b.end_date));
       const row = b => [`<a href="#fam/calendar">${esc(AN.get(b.assessor_id) || 'Person')}</a>`, [b.role, b.title || b.client_name, (b.start_date || '?') + ' to ' + (b.end_date || '?')].filter(Boolean).join(' · ')];
-      const ended = b => b.end_date && b.end_date < t0;
+      const ended = b => b.end_date && b.end_date < t0, old = b => b.end_date < FAM_REVIEW_FROM;
       return [
         ['Booked', 'Not started yet', L.BK.filter(b => b.start_date && b.start_date > t0), row],
         ['Running', 'On now', L.BK.filter(b => !(b.start_date > t0) && !ended(b)), row],
-        ['Review due', 'Ended, no moderation review', L.BK.filter(b => ended(b) && !rv(b)), row],
-        ['Reviewed', 'Ended and reviewed', L.BK.filter(b => ended(b) && rv(b)), row]];
+        ['Review due', 'Ended, no moderation review', L.BK.filter(b => ended(b) && !old(b) && !rv(b)), row],
+        ['Reviewed', 'Ended and reviewed', L.BK.filter(b => ended(b) && rv(b)), row],
+        ['Before reviews', 'Ended before 1 Dec 2026, when reviews started', L.BK.filter(b => ended(b) && old(b) && !rv(b)), row]];
     }
     if (kind === 'adm') { // admin: the whole chain, initiation to close, from the data ApexOne already holds
       const en = new Map(); (D().enrol || []).forEach(e => { if ((e.status || 'active') === 'active') en.set(e.programme_id, (en.get(e.programme_id) || 0) + 1); });

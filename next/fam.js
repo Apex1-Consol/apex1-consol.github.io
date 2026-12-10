@@ -26,6 +26,7 @@
   const MAX = 10 * 1024 * 1024, EXT = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
   const S = { A: [], R: [], D: [], F: [], Q: [], SC: [], filter: '', q: '', hist: {}, sort: { k: 'name', dir: 1 }, fRole: '', fSt: '', fSeta: '', view: 'triage', hideTest: true, page: 0, ptab: 'record', loadedAt: null, sel: new Set(), col: new Set(['lapsed', 'none', 'active', 'inactive']), tab: 'overview', mode: 'list', prof: null, cat: null, catQ: '', catSeta: '' };
   /* Filters remembered per browser (item 6). Search text is not kept. */
+  const FAM_REVIEW_FROM = '2026-12-01'; // bookings that ended before this are not chased for a quality review
   const LSK = 'famFilters.v1', LSF = ['view', 'hideTest'] // filters reset on every visit so the registry always opens on everyone;
   try { const j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j) { LSF.forEach(k => { if (k in j) S[k] = j[k]; }); if (Array.isArray(j.col)) S.col = new Set(j.col); } } catch (_) {}
   ['expired', 'due_30', 'due_60'].forEach(g => S.col.delete(g)); // urgent groups always open on load, so the first screen shows names
@@ -1185,7 +1186,9 @@
     const ids = new Set(A.map(a => a.id));
     S.R.filter(r => ids.has(r.assessor_id)).forEach(r => { const a = S.A.find(x => x.id === r.assessor_id);
       if (!r.seta_name || /^n\/?a$/i.test(r.seta_name.trim())) iss.push([a, 'Registration with no SETA' + (r.seta_name ? ' ("' + r.seta_name + '")' : '')]);
-      if (active(r) && !r.registration_expiry_date) iss.push([a, `${r.seta_name || 'Registration'}: no expiry date`]); });
+      if (active(r) && !r.registration_expiry_date) iss.push([a, `${r.seta_name || 'Registration'}: no expiry date`]);
+      // 'Pending Entry' = the registration was noted but its number and expiry were never captured, so it cannot be checked
+      else if (/pending/i.test(r.status || '') && !r.registration_expiry_date) iss.push([a, `${r.seta_name || 'Registration'}: pending entry, no${r.registration_number ? '' : ' number or'} expiry date captured`]); });
     S.D.filter(d => ids.has(d.assessor_id) && d.is_current !== false && /pending/i.test(d.status || '')).forEach(d => iss.push([S.A.find(x => x.id === d.assessor_id), `${d.doc_type}: ${d.status}`]));
     return { dup, iss };
   }
@@ -1307,8 +1310,14 @@
     modal('Rates and payment', `<div class="qagrid">${fld('rate_daily', 'Daily rate (R)', 'number', `min="0" step="0.01" value="${e(p.rate_daily)}"`)}${fld('rate_learner', 'Per learner (R)', 'number', `min="0" step="0.01" value="${e(p.rate_learner)}"`)}${fld('vat_number', 'VAT number', 'text', `value="${e(p.vat_number)}"`)}${fld('tax_number', 'Income tax number', 'text', `value="${e(p.tax_number)}"`)}${fld('bank_name', 'Bank', 'text', `value="${e(p.bank_name)}"`)}${fld('bank_account_last4', 'Account number: last 4 digits only', 'text', `maxlength="4" pattern="\\d{4}" value="${e(p.bank_account_last4)}"`)}${selV('bank_verified', 'Bank letter checked', ['Yes', 'No'], p.bank_verified ? 'Yes' : p.bank_name ? 'No' : '')}${fld('rate_note', 'Note', 'text', `value="${e(p.rate_note)}"`)}</div><p class="sub" style="margin:0">Keep the full account number on the bank confirmation letter only.</p>`,
       async F => { need(); const n = k => { const v = val(F, k); return v == null ? null : Number(v); };
         await write('Rates', () => sb.from('fam_private').upsert({ assessor_id: id, tenant_id: P.tenant, rate_daily: n('rate_daily'), rate_learner: n('rate_learner'), vat_number: val(F, 'vat_number'), tax_number: val(F, 'tax_number'), bank_name: val(F, 'bank_name'), bank_account_last4: val(F, 'bank_account_last4'), bank_verified: val(F, 'bank_verified') === 'Yes', rate_note: val(F, 'rate_note'), updated_by: me(), updated_at: new Date().toISOString() }, { onConflict: 'assessor_id' })); say('Rates saved'); }); };
-  window.famQAdd = id => { const T = [...new Set([...assigns().filter(x => x.a.id === id).map(x => x.title), ...progsNow().map(p => p.title)])].filter(Boolean), K = { Moderation: 'moderation', 'Programme review': 'programme', Incident: 'incident' };
-    modal('Quality entry', `<div class="qagrid">${sel('kind', 'Type *', Object.keys(K))}<label>Programme<input name="prog" list="famqp" maxlength="200"></label><datalist id="famqp">${T.map(t => `<option value="${e(t)}">`).join('')}</datalist>${selV('outcome', 'Moderation outcome', ['Agreed', 'Partly agreed', 'Not agreed'], '')}${fld('learners', 'Learners', 'number', 'min="0"')}${fld('competent', 'Found competent', 'number', 'min="0"')}${selV('on_time', 'Submitted on time', ['Yes', 'No'], '')}${selV('rating', 'Rating (5 = excellent)', ['5', '4', '3', '2', '1'], '')}${fld('note', 'Note', 'text', 'maxlength="500"')}</div>`,
+  // bid (optional): the booking being reviewed. Pre-fills type, programme and learner results so QA only adds a rating and a note.
+  window.famQAdd = async (id, bid) => { const T = [...new Set([...assigns().filter(x => x.a.id === id).map(x => x.title), ...progsNow().map(p => p.title)])].filter(Boolean), K = { Moderation: 'moderation', 'Programme review': 'programme', Incident: 'incident' };
+    const bx = bid ? assigns().find(x => x.bid === bid) : null, pf = { kind: '', prog: '', learners: '', competent: '', from: '' };
+    if (bx) { pf.kind = /assessor|moderator/i.test(bx.role || '') ? 'Moderation' : 'Programme review'; pf.prog = bx.title;
+      if (bx.pid) try { const { data } = await sb.from('v_learner_journey').select('mods_with_result,mods_outstanding').eq('programme_id', bx.pid);
+        if (data && data.length) { pf.learners = data.length; pf.competent = data.filter(r => r.mods_with_result > 0 && !r.mods_outstanding).length; pf.from = `Learners and competent are filled from the results captured for ${bx.title}; check them before saving.`; } } catch (_) {} }
+    const v = x => x === '' || x == null ? '' : ` value="${e(x)}"`;
+    modal('Quality entry', `<div class="qagrid">${selV('kind', 'Type *', Object.keys(K), pf.kind || 'Moderation')}<label>Programme<input name="prog" list="famqp" maxlength="200"${v(pf.prog)}></label><datalist id="famqp">${T.map(t => `<option value="${e(t)}">`).join('')}</datalist>${selV('outcome', 'Moderation outcome', ['Agreed', 'Partly agreed', 'Not agreed'], '')}${fld('learners', 'Learners', 'number', 'min="0"' + v(pf.learners))}${fld('competent', 'Found competent', 'number', 'min="0"' + v(pf.competent))}${selV('on_time', 'Submitted on time', ['Yes', 'No'], '')}${selV('rating', 'Rating (5 = excellent)', ['5', '4', '3', '2', '1'], '')}${fld('note', 'Note', 'text', 'maxlength="500"')}</div>${pf.from ? `<p class="sub" style="margin:0">${e(pf.from)}</p>` : ''}`,
       async F => { need(); const n = k => { const v = val(F, k); return v == null ? null : Number(v); }, L = n('learners'), C = n('competent'), ot = val(F, 'on_time');
         if (C != null && (L == null || C > L)) throw new Error('Found competent cannot be more than the number of learners.');
         await write('Quality', () => sb.from('fam_quality').insert({ tenant_id: P.tenant, assessor_id: id, kind: K[val(F, 'kind')] || 'programme', programme_id: val(F, 'prog'), outcome: val(F, 'outcome'), learners: L, competent: C, on_time: ot === 'Yes' ? true : ot === 'No' ? false : null, rating: n('rating'), note: val(F, 'note'), created_by: me() })); say('Quality entry added'); }); };
@@ -1665,9 +1674,9 @@
         if (rwBad(w)) add({ sec: 4, aid: a.id, over: true, ref: ['practitioner', a.id * 10 + 1, a.id, 'right_to_work'], main: `${pl(a)}<div class="sub">${e(w[1])}: cannot be allocated</div>`, btns: go });
         if (retainDue(a, liveA)) add({ sec: 4, aid: a.id, ref: ['practitioner', a.id * 10 + 2, a.id, 'retention'], main: `${pl(a)}<div class="sub">No valid registration for 2+ years: keep or delete this record? (POPIA)</div>`, btns: go });
         const cp = capOf(a), ld = cp ? loadOf(a.id, AL) : 0; if (cp && ld > cp) add({ sec: 4, aid: a.id, main: `${pl(a)}<div class="sub">Allocated to ${ld} cohorts; capacity is ${cp}</div>`, btns: go }); }); }
-    { const t60 = addD(t, -60), seen = new Set();
+    { const t60 = [addD(t, -60), FAM_REVIEW_FROM].sort().pop(), seen = new Set(); // reviews started 1 Dec 2026; earlier bookings are not chased
       assigns().filter(x => x.end && x.end < t && x.end >= t60 && vids.has(x.a.id) && !(S.QL || []).some(q => q.assessor_id === x.a.id && q.programme_id === x.title)).forEach(x => { const k = x.a.id + '|' + x.title; if (seen.has(k)) return; seen.add(k);
-        add({ sec: 5, aid: x.a.id, d: x.end, main: `${pl(x.a)} <span class="sub">· ${e(x.role)} · ${e(x.title)}</span><div class="sub">Ended ${fmt(x.end)}: record the moderation result and learner outcomes</div>`, btns: canWrite() ? `<button class="btn sm" onclick="famToday(false);famQAdd(${x.a.id})">Add review</button>` : '' }); }); }
+        add({ sec: 5, aid: x.a.id, d: x.end, main: `${pl(x.a)} <span class="sub">· ${e(x.role)} · ${e(x.title)}</span><div class="sub">Ended ${fmt(x.end)}: record the moderation result and learner outcomes</div>`, btns: canWrite() ? `<button class="btn sm" onclick="famToday(false);famQAdd(${x.a.id},${x.bid || 'null'})">Add review</button>` : '' }); }); }
     // follow-ups: added by hand, due/overdue, or open more than 7 days (expiry ones already show above)
     const shown = new Set(I.filter(x => x.ref).map(x => x.ref[0] + x.ref[1]));
     S.F.filter(f => vids.has(f.assessor_id) && !CLOSED.includes(f.status) && !shown.has(f.source_type + f.source_id) && (f.source_type === 'manual' || (f.due_date && f.due_date <= t) || (f.created_at && (Date.now() - new Date(f.created_at)) / 864e5 > 7)))
