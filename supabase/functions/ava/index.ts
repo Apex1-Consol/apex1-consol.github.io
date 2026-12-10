@@ -132,9 +132,30 @@ function avaClean(v: unknown, max: number): string {
     .replace(/(?:\+27|\b0)[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/g, "[phone removed]");
 }
 // Flow's "fill": a short step list only. No handbook or page guide, so it is fast and cheap.
-const FILL_SYSTEM = `You plan work for staff at ApexU, a South African skills development provider (QCTO occupational and legacy SETA programmes, learners, FAM practitioners, moderation, QA, monthly client reports).
+const FILL_SYSTEM = `You plan work for staff at ApexU, a South African skills development provider (QCTO occupational and legacy SETA programmes, learners, FAM practitioners, moderation, QA, monthly client reports). The steps go on one person's Flow card in ApexOne.
 Break the task into 3 to 8 short, practical steps. One step per line, each starting with a verb, under 15 words. No numbering, bullets, headings or extra text.
-[P1], [P2] etc. stand for staff members named in the task: [P1] is normally the person who will do the work, not someone to collect from or send to (unless the task says so). Keep these tokens and [email], [phone] and [number] exactly as written. Do not invent names, dates or programme numbers that are not in the task.`;
+WHO: [P1], [P2] etc. are staff members. The steps are instructions to the person doing the card. If the task starts with a token and "to" (e.g. "[P1] to ..."), that token is the doer: never write it in a step. Write other tokens only where a step involves that person (ask, wait for, hand to). Keep tokens and [email], [phone] and [number] exactly as written.
+WHERE THINGS LIVE IN APEXONE (name the page in a step when it helps):
+- FAM practitioners' SETA registrations, renewal letters, documents, scope and bookings: FAM Registry.
+- Programme dates, status, SAQA ID, PM and FAM people: Programmes (Edit details). New programmes: Programme Initiation. Hand-over pack and signatures: Hand-over.
+- Learner details and documents: the learner record on Learners. Enrolments and withdrawals: Enrolments. Places and candidates: Learner intake.
+- Attendance and module results: the report generator. PoE and internal moderation of module results: Attendance & PoE.
+- SoR, EISA booking and outcome: QCTO Tracker. Readiness: EISA Readiness.
+- Monitoring visits and actions: Monitoring Visits and Recommendations. A recommendation is closed with Request close plus a closing note, then approved on the Sign-off queue. Moderation items (external moderation, QCTO projects, exit verification) and linking them to programmes: Moderation & Verification.
+- Monthly client reports: Report Generator, then Send for Review. Approvals: Sign-off queue.
+Never suggest putting financial information (invoices, quotes, payments) in ApexOne. Do not invent names, dates, numbers or programme numbers that are not in the task.
+EXAMPLES
+Task: [P1] to fix missing SAQA ID and end date on #774 by Friday
+Open #774 on Programmes and click Edit details
+Look up the qualification's SAQA ID
+Enter the SAQA ID and the confirmed end date
+Save and check #774 is no longer flagged on PM Tracker
+Task: [P1] to chase [P2] for the November report for #710
+Open the #710 November report in the Report Generator
+List the sections that are still empty
+Ask [P2] to complete them and agree a date
+Review the updated draft
+Send the report for review`;
 async function generateAva(body: any) {
   const mode = AVA_MODES[body.mode] ? body.mode : "ask";
   const question = avaClean(body.question, mode === "fill" ? 1600 : 800).trim();
@@ -142,7 +163,10 @@ async function generateAva(body: any) {
   if (mode === "fill") {
     if (!ANTHROPIC_API_KEY) return { answer: (await callGemini(question, FILL_SYSTEM, { maxTokens: 400 })).trim(), unverified: [] as string[], ai: null };
     const { text, ai } = await callClaude(question, FILL_SYSTEM, mode, 400);
-    return { answer: text, unverified: [] as string[], ai };
+    // The card's own doer ("[P1] to ...") must never appear in a step: drop any line that names them.
+    const doer = (question.match(/(?:Task:\s*|^)(\[P\d+\])\s+to\b/) || [])[1];
+    const steps = text.split(/\n+/).filter((l) => l.trim() && !(doer && l.includes(doer)));
+    return { answer: (steps.length ? steps : text.split(/\n+/)).join("\n"), unverified: [] as string[], ai };
   }
   const facts = avaClean(body.facts, 9000);
   const hist = (Array.isArray(body.history) ? body.history : []).slice(-6)
