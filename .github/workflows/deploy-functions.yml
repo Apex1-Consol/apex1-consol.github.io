@@ -1,0 +1,30 @@
+# Deploys changed edge functions to apex-one after a merge to main (no more hand deploys).
+# Token: environment secret SUPABASE_ACCESS_TOKEN in "supabase-deploy" (deployment branches: main only).
+name: deploy-functions
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/functions/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: supabase-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy and check versions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: nducwhlmudksgxggjrbo
+        run: bash .github/scripts/deploy-functions.sh

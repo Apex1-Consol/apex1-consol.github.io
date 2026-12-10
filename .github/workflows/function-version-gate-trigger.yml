@@ -1,0 +1,11 @@
+# Runs on every PR with NO secrets and no PR code execution. It exists only to trigger
+# function-version-gate.yml (workflow_run), which runs trusted code from main with the token.
+name: function-version-gate-trigger
+on:
+  pull_request:
+permissions: {}
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "PR head ${{ github.event.pull_request.head.sha }}"
