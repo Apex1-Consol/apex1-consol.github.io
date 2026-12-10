@@ -16,7 +16,7 @@ for fn in $fns; do
   before=$(live_version "$fn")
   flag=""; [[ "$NO_VERIFY_JWT" == *" $fn "* ]] && flag="--no-verify-jwt"
   echo "Deploying $fn (live v${before:-?}, README v${rec:-?}) $flag"
-  supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api $flag || { echo "FAIL $fn: deploy failed"; bad="$bad $fn"; continue; }
+  npx -y supabase@2 functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api $flag || { echo "FAIL $fn: deploy failed"; bad="$bad $fn"; continue; }
   after=$(live_version "$fn")
   if [ -z "$rec" ]; then echo "WARN $fn: now v$after; add <!-- live-version: $after --> to its README.md"
   elif [ "$after" != "$rec" ]; then echo "FAIL $fn: live is now v$after but README says v$rec (update README.md)"; bad="$bad $fn"
