@@ -456,7 +456,11 @@ const ok = (c, m) => { if (!c) throw Error(m); };
     ok(log.some(x => x.table === 'audit_log' && x.val.action === 'SCOPE_IMPORT_COMMIT'), 'no audit row');
     w.famScope(11); const f = d.getElementById('famform'); ok(f.elements.qid.options.length === 1 && f.elements.qid.value === 'q-118699', 'already-linked not excluded');
   });
-  await t('FAM Today panel opens from side-panel button; Calendar: free, risks and renewals render', async () => {
+  await t('FAM Today panel opens from side-panel button; Calendar: free, risks, Find cover and renewals render', async () => {
+    const keepBK = DATA.fam_bookings, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    // Ass Two's MICT registration expired 5 days ago, so this live booking is at risk and needs cover.
+    DATA.fam_bookings = [{ id: 901, assessor_id: 2, role: 'Assessor', title: 'Cover test programme', start_date: day(-10), end_date: day(30), status: 'Confirmed' }];
+    try {
     const { w, d } = await boot(sess('admin')); await tick(); await tick();
     w.location.hash = '#fam'; await tick(); await tick();
     w.toggleRP(); await tick(); const td = d.getElementById('famtoday'); ok(td && /Today/.test(td.textContent) && /Needs action/.test(td.textContent) && /Expired or expiring in 30 days/.test(td.textContent), td ? td.textContent.slice(0, 300) : 'no Today panel');
@@ -467,8 +471,9 @@ const ok = (c, m) => { if (!c) throw Error(m); };
     ok(/#fam\/calendar$/.test(w.location.hash) && d.getElementById('heading').textContent === 'FAM Calendar', w.location.hash);
     w.famCal('qual', 'q-101869'); const t = d.getElementById('famprof').textContent;
     w.famCal('tab', 'free'); const t2 = d.getElementById('famprof').textContent; ok(/Free and registered/.test(t2) && /Renewals/.test(t) && /At risk/.test(t), t2.replace(/\s+/g, ' ').slice(-300));
-    // The per-row "Find cover" button was removed from the calendar; the At risk tab still lists at-risk allocations.
-    w.famCal('tab', 'risk'); ok(/At-risk allocations/.test(d.getElementById('famprof').textContent), 'At risk tab did not render');
+    w.famCal('tab', 'risk'); const fb = d.querySelector('#famprof button[onclick^="famCal(\'cfi\'"]');
+    ok(fb, 'no Find cover button on the At risk tab'); if (fb) { fb.click(); ok(/Cover for /.test(d.getElementById('famprof').textContent) && /Registered as /.test(d.getElementById('famprof').textContent), 'Find cover did not open'); w.famCal('cf', ''); ok(!/Cover for /.test(d.getElementById('famprof').textContent), 'cover list did not close'); }
+    } finally { DATA.fam_bookings = keepBK; }
   });
   await t('FAM renewals: Send link, review queue, approve updates the registration', async () => {
     const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), keep = { a: DATA.assessors, r: DATA.fam_seta_registrations, n: DATA.fam_renewals };
