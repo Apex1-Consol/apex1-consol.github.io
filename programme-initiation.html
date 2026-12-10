@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>(function(){if(window.top===window)return;var c=navigator.clipboard,o=c&&c.writeText&&c.writeText.bind(c);var fb=function(t){var x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.appendChild(x);x.select();var k=false;try{k=document.execCommand('copy')}catch(e){}x.remove();return k?Promise.resolve():Promise.reject(new Error('copy blocked'))};try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(t){return o?o(t).catch(function(){return fb(t)}):fb(t)},readText:c&&c.readText&&c.readText.bind(c)}})}catch(e){}})();</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ApexU Programme Initiation</title>
@@ -104,7 +103,6 @@
     .stage-tab.done .stage-dot{background-color:var(--semantic-success-bg);color:var(--semantic-success-ink)}
     .stage-tab.active .stage-dot{background-color:var(--yellow);color:var(--deep-indigo)}
     .stage-count{font-family:var(--font-mono);font-size:10.5px;opacity:.8}
-    .stage-req{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:#b7791f;margin-left:2px}
 
     #summary{background:var(--semantic-success-bg);color:var(--semantic-success-ink);border-bottom:1px solid var(--semantic-success-border);padding:8px 20px;font-size:12.5px;font-weight:700;display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     #lockedBanner{background:var(--semantic-info-bg);color:var(--semantic-info-ink);border-bottom:1px solid var(--semantic-info-border);padding:10px 20px;font-size:12.5px;font-weight:700;display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -246,7 +244,6 @@
 <body>
 
   <!-- 1. APEXONE TOP NAVIGATION STRIP -->
-  <script>window.PI_EMBED=(window.top!==window.self)||/[?&]embed=1/.test(location.search);if(window.PI_EMBED)document.write('<style>#apexone-strip{display:none!important}</style>');</script>
   <div id="apexone-strip">
     <div class="aos-brand">
       <svg role="img" aria-label="ApexU" style="height:30px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1218.3 340.9"><path fill="#FBDC00" d="M273.3,40.1v113c0,28.9-6.9,50.4-20.4,63.7c-12.8,12.7-32.6,19.1-58.9,19.1c-25.9,0-45.5-6.3-58-18.8 c-13.1-13.1-19.8-33.9-19.8-62V40.1H273.3 M311.3,2.1H78.2V155c0,78.7,44,118.9,115.8,118.9s117.3-39.7,117.3-120.8L311.3,2.1 L311.3,2.1z"/><path fill="#FFFFFF" d="M514.3,100.6h-32.5L413.1,262H449l48.5-119l21.3,52H488l-12.6,31.1h56.1l14.6,35.9H583L514.3,100.6z"/><path fill="#FFFFFF" d="M664,101.8h-65.5V262h35.2V133.6H661c17.6,0,28.6,8.5,28.6,24.3v0.4c0,13.7-10.3,24.3-27.9,24.3h-17.1v31.4h16 c35.9,0,64.8-19.2,64.8-56.3v-0.5C725.3,124.4,702.2,101.8,664,101.8z"/><path fill="#FFFFFF" d="M742.3,262V101.8h120.9v31.4h-85.8v32.5h75.5V197h-75.5v33.6h87V262H742.3z"/><path fill="#FFFFFF" d="M986.6,262l-35.9-54.9L914.5,262h-40.1l55.9-81.5l-53.6-78.8h41.2l33.7,52l33.9-52h40.1L971.9,180l55.9,82 L986.6,262z"/><path fill="#FBDC00" d="M1109.5,264.5c-43,0-69.4-24-69.4-71.2v-91.6h35.2v90.7c0,26.1,13,39.6,34.6,39.6s34.6-13,34.6-38.5v-91.8h35.3 v90.4C1179.8,240.7,1152.6,264.5,1109.5,264.5z"/><path fill="#FFFFFF" d="M444.5,317.8c0,11.1-6.3,16.7-16,16.7s-15.8-5.6-15.8-16.4v-21.4h6.5v21.1c0,6.9,3.6,10.6,9.4,10.6 s9.4-3.5,9.4-10.4v-21.4h6.5L444.5,317.8z"/><path fill="#FFFFFF" d="M486.9,296.7h6.4v37.2h-5.5l-20.5-26.5v26.5h-6.4v-37.2h6.1l19.9,25.7V296.7z"/><path fill="#FFFFFF" d="M510.4,296.7h6.5V328h19.5v6h-26.1V296.7z"/><path fill="#FFFFFF" d="M557.6,296.7v37.2H551v-37.2H557.6z"/><path fill="#FFFFFF" d="M593.2,324.8H593l-11.6-17.4v26.6H575v-37.2h7l11.3,17.6l11.3-17.6h7v37.2H605v-26.7L593.2,324.8z"/><path fill="#FFFFFF" d="M635.4,296.7v37.2h-6.5v-37.2H635.4z"/><path fill="#FFFFFF" d="M668.5,333.9h-6.6v-31.1h-11.8v-6.1h30.2v6.1h-11.8V333.9z"/><path fill="#FFFFFF" d="M722.2,302.6h-21v9.7h18.7v5.8h-18.7v10h21.3v5.8h-27.8v-37.2h27.6L722.2,302.6z"/><path fill="#FFFFFF" d="M751.5,333.9h-13.9v-37.2h13.9c11.7,0,19.8,8,19.8,18.5S763.2,333.9,751.5,333.9z M751.5,302.7h-7.3V328h7.3 c7.8,0,12.9-5.3,12.9-12.6S759.4,302.7,751.5,302.7z"/><path fill="#FFFFFF" d="M824,322h-7.4v11.9h-6.5v-37.2h14.7c8.7,0,14.1,4.9,14.1,12.5C838.8,317.6,832.2,322,824,322z M824.2,302.7 h-7.6v13.4h7.6c4.9,0,8-2.7,8-6.7C832.2,305,829.1,302.7,824.2,302.7L824.2,302.7z"/><path fill="#FFFFFF" d="M870.7,334.5c-10.6-0.1-19.1-8.9-19-19.5c0.1-10.6,8.9-19.1,19.5-19c10.5,0.1,18.9,8.7,19,19.2 c0.2,10.4-8.1,19.1-18.5,19.3C871.4,334.6,871.1,334.6,870.7,334.5z M870.7,302.1c-7.4,0-12.5,5.9-12.5,13.2s5.3,13.3,12.7,13.3 s12.5-5.9,12.5-13.2S878.1,302.1,870.7,302.1L870.7,302.1z"/><path fill="#FFFFFF" d="M919.3,333.9h-6.6v-31.1h-11.8v-6.1h30.2v6.1h-11.8V333.9z"/><path fill="#FFFFFF" d="M973,302.6h-21v9.7h18.6v5.8H952v10h21.3v5.8h-27.9v-37.2H973V302.6z"/><path fill="#FFFFFF" d="M1014.4,296.7h6.4v37.2h-5.5l-20.5-26.5v26.5h-6.4v-37.2h6.1l19.9,25.7V296.7z"/><path fill="#FFFFFF" d="M1053.6,333.9h-6.6v-31.1h-11.8v-6.1h30.2v6.1h-11.8V333.9z"/><path fill="#FFFFFF" d="M1086.6,296.7v37.2h-6.5v-37.2H1086.6z"/><path fill="#FFFFFF" d="M1139.6,333.9h-6.9l-3.8-9h-17.6l-3.8,9h-6.7l16.4-37.5h6.1L1139.6,333.9z M1120.1,304.3l-6.4,14.9h12.8 L1120.1,304.3z"/><path fill="#FFFFFF" d="M1153.4,296.7h6.6V328h19.6v6h-26.1L1153.4,296.7z"/><path fill="#FFFFFF" d="M351.7,337.8h-57.1L194.5,165.6l-70.6,122.8h20.6l50-86L252.6,304h-99.1l-19.6,33.8H37.2L194.4,66.1 L351.7,337.8z M303.5,322.2h21.1L194.4,97.2L64.3,322.1h60.6l10.5-18.1H96.9l97.5-169.6L303.5,322.2z M162.5,288.4h63.1l-31.3-54.8 L162.5,288.4z"/></svg>
@@ -273,7 +270,7 @@
     var roles = rolesToArray(rawRole);
     if (roles.some(function(r){ return ALLOWED.indexOf(r) !== -1; })) return true;
     showBlock('Your role (' + roles.join(', ') + ') does not have access to Programme Initiation. Redirecting to Dashboard\u2026');
-    setTimeout(function(){ window.top.location.href = '/preview/#mywork'; }, 2200);
+    setTimeout(function(){ window.location.href = 'index.html'; }, 2200);
     return false;
   };
   function waitForSupabaseLib(cb, tries){
@@ -298,7 +295,7 @@
         var ok = roles.some(function(r){ return ALLOWED.indexOf(r) !== -1; });
         if (!ok) {
           showBlock('Your role (' + roles.join(', ') + ') does not have access to Programme Initiation. Redirecting to Dashboard\u2026');
-          setTimeout(function(){ window.top.location.href = '/preview/#mywork'; }, 2200);
+          setTimeout(function(){ window.location.href = 'index.html'; }, 2200);
         }
       }).catch(function(e){ console.error('ApexOne guard session error', e); });
     } catch(e) { console.error('ApexOne guard error', e); }
@@ -352,17 +349,6 @@
 
     <!-- DASHBOARD VIEW -->
     <section id="dashboard" aria-label="Programme Initiation Dashboard">
-      <div id="piHowto" style="background:#fff;border:1px solid var(--border-line);border-left:4px solid var(--yellow);border-radius:8px;padding:12px 16px;margin:0 0 14px;font-size:13px;line-height:1.55">
-        <div style="display:flex;justify-content:space-between;gap:10px"><b>How to start a programme</b><button type="button" class="btn small" onclick="try{localStorage.setItem('piHowtoHide','1')}catch(e){};this.closest('#piHowto').remove()">Got it</button></div>
-        <ol style="margin:6px 0 0 18px;padding:0">
-          <li><b>+ New Programme</b> (or <b>Paste from Excel</b> to start several at once).</li>
-          <li>Pick the client and qualification from the lists: details ApexOne already has fill in, and the accreditation status shows under the qualification.</li>
-          <li>Work through the stages in any order. It saves as you type; required fields are only checked when you submit.</li>
-          <li><b>Documents:</b> upload each document in its own slot. If one is still outstanding, choose <b>No</b> and give an expected date.</li>
-          <li><b>Submit for sign-off.</b> Once the approvers sign, the project manager gets the programme and its documents.</li>
-        </ol>
-      </div>
-      <script>try{if(localStorage.getItem('piHowtoHide'))document.getElementById('piHowto').remove()}catch(e){}</script>
       <div class="dash-controls">
         <input type="text" id="searchBox" placeholder="Search by client, programme, or PM...">
         <select id="statusFilter" aria-label="Filter programmes by status">
@@ -372,7 +358,6 @@
         </select>
         <button type="button" class="btn primary" id="newBtn">+ New Programme</button>
         <button type="button" class="btn gold" id="importProgrammesBtn">Import Programme Data (Excel)</button>
-        <button type="button" class="btn" id="pasteProgrammesBtn" title="Copy rows (with the header row) from Excel and paste them here">📋 Paste from Excel</button>
         <button type="button" class="btn" id="exportAllBtn">Export All (CSV)</button>
       </div>
       <div id="cards"></div>
@@ -408,6 +393,10 @@
               <strong style="font-size:12.5px;">Live Initiation &amp; Rollout Document Preview</strong>
               <span style="font-size:11.5px;color:#CBD5E1;">— Updates as you type. Click any specification card to jump to its stage, or edit Rollout cells inline.</span>
             </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn small" id="quickImportRolloutBtn">📥 Import Rollout Excel</button>
+              <button type="button" class="btn gold small" id="quickAddModuleBtn">+ Add Rollout Module</button>
+            </div>
           </div>
 
           <article class="doc-page" id="liveDocPage"></article>
@@ -419,25 +408,6 @@
   <!-- HIDDEN FILE INPUTS -->
   <input type="file" id="rolloutFileInput" accept=".xlsx,.xls" style="display:none">
   <input type="file" id="programmeFileInput" accept=".xlsx,.xls" style="display:none">
-  <div id="pasteModalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
-    <div class="modal-box">
-      <div class="modal-box-head">
-        <div>
-          <h2 id="pasteModalTitle">Paste from Excel</h2>
-          <p>In Excel, select the header row plus the programme rows, copy (Ctrl+C), then paste below (Ctrl+V). Each row becomes a draft. Leave out fees and other financial columns.</p>
-        </div>
-        <button type="button" class="btn small" id="pasteModalClose">Close ✕</button>
-      </div>
-      <div class="modal-box-body">
-        <textarea id="pasteBox" rows="12" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;white-space:pre;" placeholder="Client&#9;Programme&#9;Induction Date&#9;..."></textarea>
-        <div id="pastePreview" style="font-size:12px;margin:8px 0;color:var(--text-muted,#64748B);"></div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button type="button" class="btn" id="pasteCancelBtn">Cancel</button>
-          <button type="button" class="btn primary" id="pasteConfirmBtn">Create drafts</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- IMPORT REVIEW MODAL -->
   <div id="rolloutModalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rolloutModalTitle">
@@ -651,8 +621,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     const PROGRAMME_QUALIFICATIONS = [
       { label:'Banking Qualifications', options:[
         'SAQA ID: 20185 – FETC: Banking (NQF 4)',
-        'SAQA ID: 121927 – Higher Occupational Certificate: Business Banking Officer (NQF 5)',
-        'SAQA ID: 121911 – Advanced Occupational Diploma: Business Banker (NQF 7)',
         'SAQA ID: 20186 – National Certificate: Banking (NQF 5)',
         'SAQA ID: 120117 – Occupational Certificate: Business Banking Practitioner (NQF 6)',
         'SAQA ID: 96099 – National Certificate: Customer Management Banking (NQF 5)',
@@ -702,9 +670,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         'SAQA ID: 58395 – National Certificate: Project Management (NQF 5)'
       ]},
       { label:'Procurement & Purchasing Management Qualifications', options:[
-        'SAQA ID: 111445 – Occupational Certificate: Procurement Officer (NQF 5)',
-        'SAQA ID: 99111 – Occupational Certificate: Supply Chain Practitioner (NQF 5)',
-        'SAQA ID: 111357 – Occupational Certificate: Supply Chain Manager (NQF 6)'
+        'SAQA ID: 111445 – Occupational Certificate: Procurement Officer (NQF 5)'
       ]},
       { label:'Retail Management & Sales Qualifications', options:[
         'SAQA ID: 99669 – Occupational Certificate: Sales Assistant (General) (Retail Sales Advisor) (NQF 3)',
@@ -731,10 +697,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         'SAQA ID: 49009 – National Certificate: Plant Production (NQF 4)',
         'SAQA ID: 49580 – GETC: Poultry Production (NQF 1)',
         'SAQA ID: 49582 – National Certificate: Poultry Production (NQF 2)',
-        'SAQA ID: 104904 – Occupational Certificate: Aquaculture Farm Worker (NQF 2)',
-        'SAQA ID: 104912 – Occupational Certificate: Aquaculture Farmer (NQF 4)',
-        'SAQA ID: 101867 – Occupational Certificate: Viticulture Worker (NQF 2)',
-        'SAQA ID: 99256 – Occupational Certificate: Crop Produce Analyst (NQF 5)',
         'SAQA ID: 49578 – National Certificate: Poultry Production (NQF 3)',
         'SAQA ID: 14851 – National Certificate: Agri Trade Processes (NQF 2)',
         'SAQA ID: 14854 – National Certificate: Agri Sales and Services (NQF 4)',
@@ -758,7 +720,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         'CompTIA DataX','CompTIA SecurityX','CompTIA CloudNetX'
       ]},
       { label:'Skills Programmes – Accredited', options:[
-        'Coaching and Mentoring (NQF 5)','Management & Leadership (NQF 5)','Sales Effectiveness & Relationship Management (NQF 5)','Customer Experience Management (NQF 5)','Fundamentals of Sales (NQF 5)',
+        'Coaching and Mentoring (NQF 5)','Customer Experience Management (NQF 5)','Fundamentals of Sales (NQF 5)',
         'Management 101 (NQF 5)','Presentation Skills (NQF 5)','Workplace Mastery (NQF 5)',
         'Occupational Certificate: Skills Programme Grain Grader (NQF 4)','AI Essentials (NQF 6)',
         'Advanced Cyber Security (NQF 5)','Data Essentials (NQF 5)','Data Science Dynamics (NQF 5)','Power BI (NQF 5)',
@@ -789,7 +751,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     const stages = [
       { key:'client', label:'Client & Programme', desc:'Basic client and programme identification.',
         fields:[
-          {id:'clientName', label:'Client Name', type:'text', required:true, history:true},
+          {id:'clientName', label:'Client Name', type:'text', required:true},
           {id:'programmeName', label:'Programme Name', type:'select', options:['','Other (Not Listed)'], optgroups:PROGRAMME_QUALIFICATIONS, required:true},
           {id:'programmeNameOther', label:'Programme Name (Specify)', type:'text', required:false, showIf:d=>d.programmeName==='Other (Not Listed)'},
           {id:'level', label:'Level', type:'text', required:true},
@@ -799,7 +761,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           {id:'qualificationSETA', label:'Qualification SETA', type:'text', required:false},
           {id:'funding', label:'Un/Funded', type:'select', options:['','Funded','Unfunded'], required:false},
           {id:'fundingOrganisation', label:'Funding Organisation', type:'text', required:false, showIf:d=>d.funding==='Funded'},
-          {id:'numLearners', label:'No. of Learners', type:'number', required:true},
+          {id:'numLearners', label:'No. of Learners', type:'number', required:false},
           {id:'numGroups', label:'No. of Groups', type:'number', required:false},
           {id:'companyRegNumber', label:'Company Registration Number', type:'text', required:false},
           {id:'clientSETA', label:'Client SETA', type:'text', required:false},
@@ -852,18 +814,18 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           {id:'workplaceVenue', label:'Workplace Venue', type:'text', required:false},
           {id:'learnerRoster', label:'Learner Roster (one full name per line)', type:'textarea', required:false}
         ]},
-      { key:'documents', label:'Documents & Appendices', desc:'Upload each document in its own slot. Uploading marks it Yes. If something is still outstanding, choose No and give an expected date: the PM sees this after hand-over.',
+      { key:'documents', label:'Documents & Appendices', desc:'Compliance checklist and supporting document uploads.',
         fields:[
-          {id:'idsReceived', doc:true, label:'All Certified Identity Documents Received', type:'select', options:['','Yes','No'], required:false},
-          {id:'qualificationsReceived', doc:true, label:'All Certified Highest Qualifications Received', type:'select', options:['','Yes','No'], required:false},
-          {id:'cvsReceived', doc:true, label:'All Curriculum Vitaes Received', type:'select', options:['','Yes','No'], required:false},
-          {id:'disabilityLettersReceived', doc:true, label:'All Disability Letters Received', type:'select', options:['','Yes','No'], required:false},
-          {id:'backgroundCheck', doc:true, label:'Background Check', type:'select', options:['','Yes','No'], required:false},
-          {id:'approvedScheduleReceived', doc:true, label:'Approved Implementation Schedule', type:'select', options:['','Yes','No'], required:false},
-          {id:'learnerListReceived', doc:true, label:'Learner List Received', type:'select', options:['','Yes','No'], required:false},
-          {id:'learnerAgreementReceived', doc:true, label:'Learner Agreement Received', type:'select', options:['','Yes','No'], required:false},
-          {id:'mieChecksCompleted', doc:true, label:'MIE Checks Completed', type:'select', options:['','Yes','No'], required:false},
-          {id:'otherDocs', doc:true, other:true, label:'Other supporting documents (no financial documents)', type:'text', required:false}
+          {id:'idsReceived', label:'All Certified Identity Documents Received', type:'select', options:['','Yes','No'], required:false},
+          {id:'qualificationsReceived', label:'All Certified Highest Qualifications Received', type:'select', options:['','Yes','No'], required:false},
+          {id:'cvsReceived', label:'All Curriculum Vitaes Received', type:'select', options:['','Yes','No'], required:false},
+          {id:'disabilityLettersReceived', label:'All Disability Letters Received', type:'select', options:['','Yes','No'], required:false},
+          {id:'backgroundCheck', label:'Background Check', type:'select', options:['','Yes','No'], required:false},
+          {id:'approvedScheduleReceived', label:'Approved Implementation Schedule', type:'select', options:['','Yes','No'], required:false},
+          {id:'learnerListReceived', label:'Learner List Received', type:'select', options:['','Yes','No'], required:false},
+          {id:'learnerAgreementReceived', label:'Learner Agreement Received', type:'select', options:['','Yes','No'], required:false},
+          {id:'mieChecksCompleted', label:'MIE Checks Completed', type:'select', options:['','Yes','No'], required:false},
+          {id:'supportingDocuments', label:'Upload Supporting Documents', type:'file', required:false}
         ]},
       { key:'rollout', label:'Rollout Schedule', desc:'Module-by-module training and assessment timeline. Import from Excel or edit live.', rollout:true }
     ];
@@ -893,102 +855,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
 
     let programmes = [];
     let peopleHistory = {};
-    /* ---------- Documents: each file goes to the private 'programme-documents' store; the record keeps only a link.
-       On hand-over the files are linked to the new programme (DB trigger) and the PM sees them there. ---------- */
-    const FIN_RX = /invoice|quot(e|ation)|pro-?forma|statement|bank|payment|remittance|purchase.?order|\bPO\b|price/i;
-    let TENANT = null;
-    async function tenantId() {
-      if (TENANT) return TENANT;
-      const { data } = await supabaseClient.auth.getSession();
-      const u = data && data.session && data.session.user;
-      TENANT = u && ((u.app_metadata && u.app_metadata.tenant) || (u.user_metadata && u.user_metadata.tenant)) || null;
-      return TENANT;
-    }
-    async function docUpload(rec, stage, id, fileList) {
-      if (isRecordLocked(rec)) return;
-      const files = Array.from(fileList || []); if (!files.length) return;
-      const f = stage.fields.find(x => x.id === id) || {};
-      const t = await tenantId(); if (!t) { showToast('Upload failed: no tenant on this account'); return; }
-      const d = rec.data; d[id + 'Files'] = Array.isArray(d[id + 'Files']) ? d[id + 'Files'] : [];
-      let ok = 0;
-      for (const file of files) {
-        if (FIN_RX.test(file.name)) { showToast(`Not uploaded: "${file.name}" looks like a financial document. Financial documents are not kept here.`); continue; }
-        if (file.size > 10 * 1024 * 1024) { showToast(`Not uploaded: "${file.name}" is over 10 MB.`); continue; }
-        const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-120);
-        const path = `${t}/${rec.id}/${id}/${Date.now()}_${safe}`;
-        showToast(`Uploading ${file.name}…`);
-        const up = await supabaseClient.storage.from('programme-documents').upload(path, file, { contentType: file.type || undefined });
-        if (up.error) { showToast('Upload failed: ' + up.error.message); continue; }
-        const ins = await supabaseClient.from('programme_documents').insert({ tenant_id: t, intake_id: rec.id, doc_type: id, doc_label: (f.label || id).replace(/\s*\(no financial documents\)/i, ''), file_path: path, file_name: file.name, file_size: file.size });
-        if (ins.error) { await supabaseClient.storage.from('programme-documents').remove([path]); showToast('Upload failed: ' + ins.error.message); continue; }
-        d[id + 'Files'].push({ name: file.name, path, size: file.size }); ok++;
-      }
-      if (!ok) return;
-      d[id] = 'Yes'; delete d[id + 'Due']; delete d[id + 'Note'];
-      rec.updatedAt = Date.now(); saveData(); renderForm();
-      showToast(`${ok} file(s) uploaded`);
-      const xl = id === 'approvedScheduleReceived' && files.find(x => /\.xlsx?$/i.test(x.name) && !FIN_RX.test(x.name));
-      if (xl && !(rec.rollout && rec.rollout.modules && rec.rollout.modules.length)) {   // same file feeds the Rollout Schedule: no second upload
-        try { const inp = document.getElementById('rolloutFileInput'), dt = new DataTransfer(); dt.items.add(xl); inp.files = dt.files; inp.dispatchEvent(new Event('change')); }
-        catch (e) { showToast('Could not read the rollout from this file. Import it on the Rollout Schedule step.'); }
-      }
-    }
-    async function docRemove(rec, id, idx) {
-      if (isRecordLocked(rec)) return;
-      const list = rec.data[id + 'Files'] || [], fl = list[idx]; if (!fl) return;
-      if (!confirm(`Remove "${fl.name}"?`)) return;
-      await supabaseClient.storage.from('programme-documents').remove([fl.path]);
-      await supabaseClient.from('programme_documents').delete().eq('file_path', fl.path);
-      list.splice(idx, 1);
-      if (!list.length && rec.data[id] === 'Yes') rec.data[id] = '';
-      rec.updatedAt = Date.now(); saveData(); renderForm();
-    }
-    async function docOpen(path) {
-      const { data, error } = await supabaseClient.storage.from('programme-documents').createSignedUrl(path, 120);
-      if (error) { showToast('Cannot open: ' + error.message); return; }
-      window.open(data.signedUrl, '_blank', 'noopener');
-    }
-    async function docPurge(rec) {
-      const paths = Object.keys(rec.data || {}).filter(k => /Files$/.test(k)).flatMap(k => (rec.data[k] || []).map(x => x.path)).filter(Boolean);
-      if (!paths.length) return;
-      await supabaseClient.storage.from('programme-documents').remove(paths);
-      await supabaseClient.from('programme_documents').delete().in('file_path', paths);
-    }
-    /* Accreditation check for the chosen qualification (Accreditation page in ApexOne). */
-    const saqaOf = d => (String(d.programmeName || '').match(/SAQA ID:\s*(\d+)/i) || [])[1] || '';
-    const accFor = sq => LIVE_ACC.filter(a => String(a.saqa_id || '').replace(/^SP:/i, '').trim() === sq);
-    function accNote(d) {
-      const sq = saqaOf(d); if (!sq || !LIVE_ACC.length) return '';
-      const box = (c, t) => `<div style="font-size:12px;margin-top:6px;padding:6px 10px;border-radius:6px;border-left:3px solid ${c};background:var(--bg-page)">${t}</div>`;
-      const rows = accFor(sq);
-      if (!rows.length) return box('#d97706', `<b>No accreditation record</b> in ApexOne for SAQA ${esc(sq)}. Check with QA before submitting.`);
-      const g = rows.find(a => a.status === 'Accreditation granted');
-      if (!g) return box('#d97706', `<b>Not yet accredited:</b> SAQA ${esc(sq)} is at "${esc(rows[0].status || 'unknown')}".`);
-      const to = g.accreditation_to ? String(g.accreditation_to).slice(0, 10) : '';
-      const today = new Date().toISOString().slice(0, 10), end = d.trainingEndDate || '';
-      if (to && to < today) return box('#dc2626', `<b>Accreditation expired</b> on ${esc(to)}.`);
-      if (to && end && to < end) return box('#dc2626', `<b>Accreditation ends ${esc(to)}</b>, before the training end date (${esc(end)}).`);
-      return box('#16a34a', `Accredited${to ? ' until ' + esc(to) : ''}${g.quality_partner ? ' · ' + esc(g.quality_partner) : ''}.`);
-    }
-
-    /* Pick-lists from ApexOne's live records, so names match exactly (clients, FAM practitioners, PMs). */
-    let LIVE_OPTS = {}, LIVE_CLIENTS = [], LIVE_ACC = [];
-    const DELETED_IDS = new Set();
-    async function loadLiveOpts(tries) {
-      tries = tries || 0;
-      try { await supabaseClient.auth.getSession(); } catch (e) {}
-      const uniq = a => [...new Set(a.map(x => String(x || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-      const q = async (t, c) => { try { const { data } = await supabaseClient.from(t).select(c).limit(2000); return data || []; } catch (e) { return []; } };
-      const [cl, fam, pr, acc] = await Promise.all([q('clients', 'client_name,sales_person,contact_email,contact_number,project_manager,fields,deleted_at'), q('assessors', 'full_name'), q('programmes', 'project_manager_name,deleted_at'), q('accreditation_items', 'saqa_id,status,accreditation_to,quality_partner,nqf,qual_type')]);
-      const live = r => !r.deleted_at;
-      const famNames = uniq(fam.map(r => r.full_name));
-      LIVE_CLIENTS = cl.filter(r => !r.deleted_at); LIVE_ACC = acc;
-      LIVE_OPTS = { clientName: uniq(cl.filter(live).map(r => r.client_name)), relationshipManager: uniq(cl.filter(live).map(r => r.sales_person)),
-        projectManager: uniq(pr.filter(live).map(r => r.project_manager_name)), facilitator: famNames, assessor: famNames, moderator: famNames, academicAssociate: famNames };
-      if (!LIVE_OPTS.clientName.length && tries < 6) { setTimeout(() => loadLiveOpts(tries + 1), 1500); return; }
-      document.querySelectorAll('datalist[id^="dl_"]').forEach(dl => { const k = dl.id.slice(3); if (!LIVE_OPTS[k]) return;
-        const opts = [...new Set([...(LIVE_OPTS[k] || []), ...(peopleHistory[k] || [])])]; dl.innerHTML = opts.map(o => `<option value="${escAttr(o)}">`).join(''); });
-    }
     let currentId = null;
     let activeTab = 0;
     let view = 'dashboard';
@@ -1041,26 +907,12 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       } catch (e) { peopleHistory = {}; }
       programmes.forEach(ensureRollout);
       renderDashboard();
-      loadLiveOpts();
     }
 
     function saveData() {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
         try {
-          try {
-            const cur = await window.storage.get(STORAGE_KEY, false);
-            const remote = cur ? JSON.parse(cur.value) : [];
-            const mine = new Map(programmes.map(p => [p.id, p]));
-            const added = [];
-            remote.forEach(r => {
-              if (DELETED_IDS.has(r.id)) return;
-              const m = mine.get(r.id);
-              if (!m) added.push(r);
-              else if ((r.updatedAt || 0) > (m.updatedAt || 0)) Object.assign(m, r);
-            });
-            if (added.length) { added.forEach(ensureRollout); programmes = programmes.concat(added); }
-          } catch (e) {}
           await window.storage.set(STORAGE_KEY, JSON.stringify(programmes), false);
           await window.storage.set(HISTORY_KEY, JSON.stringify(peopleHistory), false);
           showToast('Saved');
@@ -1112,7 +964,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       clonedRollout.sourceMeta = null;
       const clonedData = JSON.parse(JSON.stringify(src.data || {}));
       delete clonedData.intakeId;
-      Object.keys(clonedData).filter(k => /Files$/.test(k)).forEach(k => delete clonedData[k]);
       const clone = {
         id: nid,
         data: clonedData,
@@ -1135,8 +986,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         return;
       }
       if (!confirm('Delete this programme record? This cannot be undone.')) return;
-      DELETED_IDS.add(id);
-      if (target) docPurge(target);
       programmes = programmes.filter(p => p.id !== id);
       saveData();
       renderDashboard();
@@ -1191,7 +1040,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       const data = rec.data;
       const requiredFields = stage.fields.filter(f => f.required && visibleField(f, data));
       if (requiredFields.length === 0) {
-        const visibleFields = stage.fields.filter(f => !f.other && visibleField(f, data));
+        const visibleFields = stage.fields.filter(f => visibleField(f, data));
         return visibleFields.length > 0 && visibleFields.every(f => {
           const v = data[f.id];
           return Array.isArray(v) ? v.length > 0 : (v && String(v).trim() !== '');
@@ -1209,7 +1058,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       if (stage.rollout) return rec.rollout ? rec.rollout.modules.length : 0;
       const data = rec.data;
       return stage.fields.filter(f => {
-        if (f.other || !visibleField(f, data)) return false;
+        if (!visibleField(f, data)) return false;
         const v = data[f.id];
         return Array.isArray(v) ? v.length > 0 : (v && String(v).trim() !== '');
       }).length;
@@ -1218,23 +1067,17 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     function totalCount(rec, stage) {
       if (stage.rollout) return null;
       const data = rec.data;
-      return stage.fields.filter(f => !f.other && visibleField(f, data)).length;
+      return stage.fields.filter(f => visibleField(f, data)).length;
     }
 
     function getValidationReport(rec) {
       const errors = [];
-      const links = [];
       const warnings = [];
       const d = rec.data;
       stages.forEach(s => {
         if (s.rollout) {
           if (!rec.rollout || rec.rollout.modules.length === 0) {
             warnings.push('Rollout Schedule has no modules configured yet.');
-          }
-          if (/occupational/i.test([d.programmeName, d.programmeNameOther, rec.rollout && rec.rollout.qualificationTitle].join(' ')) && !(rec.rollout && String(rec.rollout.fisaDate || '').trim())) {
-            errors.push(`${s.label}: "FISA date" is required for occupational programmes.`); links.push({s: stages.indexOf(s), f: 'ro_fisa'});
-          }
-          if (!rec.rollout || rec.rollout.modules.length === 0) {
           } else if (rec.rollout.modules.some(m => m.subjects.length === 0)) {
             warnings.push('One or more Rollout modules have 0 subjects.');
           }
@@ -1245,11 +1088,11 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           const val = d[f.id];
           const empty = Array.isArray(val) ? val.length === 0 : (!val || String(val).trim() === '');
           if (f.required && empty) {
-            errors.push(`${s.label}: "${f.label}" is required.`); links.push({s: stages.indexOf(s), f: f.id});
+            errors.push(`${s.label}: "${f.label}" is required.`);
           } else if (f.afterField && val && d[f.afterField]) {
             if (new Date(val) < new Date(d[f.afterField])) {
               const prevLabel = s.fields.find(x => x.id === f.afterField)?.label || f.afterField;
-              errors.push(`${s.label}: "${f.label}" cannot be before "${prevLabel}".`); links.push({s: stages.indexOf(s), f: f.id});
+              errors.push(`${s.label}: "${f.label}" cannot be before "${prevLabel}".`);
             }
           }
         });
@@ -1259,12 +1102,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       if (numTarget > 0 && rosterCount !== numTarget) {
         warnings.push(`Learner Roster has ${rosterCount} name(s) while No. of Learners is set to ${numTarget}.`);
       }
-      return { errors, warnings, links };
-    }
-    function jumpToField(si, fid) {
-      closeHandoverModal();
-      activeTab = si; renderForm();
-      setTimeout(() => { const el = document.querySelector(`[data-id="${fid}"]`); if (el) { el.scrollIntoView({block:'center'}); el.focus && el.focus(); el.classList.add('error'); } }, 50);
+      return { errors, warnings };
     }
 
     /* ---------- DASHBOARD ---------- */
@@ -1434,7 +1272,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     function normCell(v) { return (v == null ? '' : v.toString()).trim(); }
 
     function findCol(headers, aliases) {
-      const clean = s => (s || '').toString().toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
+      const clean = s => (s || '').toString().toLowerCase().trim().replace(/[.,]/g, '');
       const lh = headers.map(clean);
       for (const a of aliases) {
         const al = clean(a);
@@ -1556,42 +1394,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       };
       reader.readAsArrayBuffer(file);
     });
-
-    /* Paste from Excel: tab-separated clipboard text -> same import as the file route */
-    (function(){
-      const ov = document.getElementById('pasteModalOverlay');
-      const box = document.getElementById('pasteBox');
-      const pv = document.getElementById('pastePreview');
-      const close = () => ov.classList.remove('open');
-      const toWb = txt => XLSX.read(txt.replace(/\r\n?/g, '\n'), { type: 'string', raw: true, FS: '\t' });
-      function preview() {
-        const txt = box.value.trim();
-        if (!txt) { pv.textContent = ''; return; }
-        const lines = txt.split(/\r?\n/).filter(l => l.trim());
-        const headers = lines[0].split('\t');
-        const matched = Object.keys(IMPORT_FIELD_ALIASES).filter(k => findCol(headers, IMPORT_FIELD_ALIASES[k]) > -1);
-        const hasKey = findCol(headers, IMPORT_FIELD_ALIASES.clientName || []) > -1 || findCol(headers, IMPORT_FIELD_ALIASES.programmeName || []) > -1;
-        pv.textContent = hasKey
-          ? `${lines.length - 1} row(s) · ${matched.length} of ${headers.length} columns recognised`
-          : 'No Client or Programme column found. Include the header row.';
-      }
-      document.getElementById('pasteProgrammesBtn').addEventListener('click', () => {
-        box.value = ''; pv.textContent = ''; ov.classList.add('open'); box.focus();
-      });
-      box.addEventListener('input', preview);
-      document.getElementById('pasteModalClose').addEventListener('click', close);
-      document.getElementById('pasteCancelBtn').addEventListener('click', close);
-      document.getElementById('pasteConfirmBtn').addEventListener('click', () => {
-        const txt = box.value.trim();
-        if (!txt) { showToast('Nothing pasted'); return; }
-        try {
-          const count = importProgrammesWorkbook(toWb(txt));
-          if (count === 0) { showToast('No matching rows found. Include the header row with Client or Programme.'); return; }
-          saveData(); renderDashboard(); close();
-          showToast(`Created ${count} draft${count === 1 ? '' : 's'}`);
-        } catch (err) { console.error(err); showToast('Could not read the pasted data'); }
-      });
-    })();
 
     function exportAllCSV() {
       const cols = stages.filter(s => !s.rollout).flatMap(s => s.fields.map(f => f.id));
@@ -2342,12 +2144,10 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         btn.type = 'button';
         btn.className = 'stage-tab' + (i === activeTab ? ' active' : '') + (done ? ' done' : '');
         const countText = s.rollout ? `${filledCount(rec, s)} mod` : `${filledCount(rec, s)}/${totalCount(rec, s)}`;
-        const reqLeft = s.rollout ? 0 : s.fields.filter(f => { if (!f.required || !visibleField(f, rec.data)) return false; const v = rec.data[f.id]; return Array.isArray(v) ? v.length === 0 : (!v || String(v).trim() === ''); }).length;
-        btn.title = reqLeft ? `${reqLeft} required field(s) still empty. You can save now and finish later; required fields are checked on Submit.` : '';
         btn.innerHTML = `
-          <span class="stage-dot">${done ? '✓' : (s.rollout ? '★' : (i + 1))}</span>
+          <span class="stage-dot">${done ? '✓' : (i + 1)}</span>
           <span>${esc(s.label)}</span>
-          <span class="stage-count">${esc(countText)}</span>${reqLeft ? `<span class="stage-req">●${reqLeft}</span>` : ''}
+          <span class="stage-count">${esc(countText)}</span>
         `;
         btn.onclick = () => { activeTab = i; renderForm(); };
         tabsEl.appendChild(btn);
@@ -2427,26 +2227,12 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       stage.fields.forEach(f => {
         if (!visibleField(f, d)) return;
         const div = document.createElement('div');
-        div.className = 'field' + (f.doc || f.type === 'textarea' || f.type === 'checkboxes' || f.type === 'file' || f.id === 'programmeName' || f.id === 'companyAddress' ? ' full-span' : '');
+        div.className = 'field' + (f.type === 'textarea' || f.type === 'checkboxes' || f.type === 'file' || f.id === 'programmeName' || f.id === 'companyAddress' ? ' full-span' : '');
         const val = f.type === 'checkboxes' ? (Array.isArray(d[f.id]) ? d[f.id] : []) : (d[f.id] || '');
         const filledClass = val && (Array.isArray(val) ? val.length > 0 : String(val).trim() !== '') ? 'filled' : '';
         let inputHtml = '';
 
-        if (f.doc) {
-          const files = Array.isArray(d[f.id + 'Files']) ? d[f.id + 'Files'] : [];
-          const yn = f.other ? '' : `<select class="${filledClass}" data-id="${f.id}" data-docyn="1" ${disAttr}>${['', 'Yes', 'No'].map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${o || 'Select...'}</option>`).join('')}</select>`;
-          const later = !f.other && val === 'No' ? `<div style="display:grid;grid-template-columns:150px 1fr;gap:6px;margin-top:6px">
-              <input type="date" data-id="${f.id}Due" value="${escAttr(d[f.id + 'Due'] || '')}" ${disAttr} title="Expected date">
-              <input type="text" data-id="${f.id}Note" value="${escAttr(d[f.id + 'Note'] || '')}" ${disAttr} placeholder="What is outstanding / who is sending it"></div>` : '';
-          inputHtml = `${yn}${later}
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">
-              ${files.map((fl, fi) => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 8px;background:var(--bg-page);border:1px solid var(--border-line);border-radius:6px">
-                <a href="#" data-docopen="${escAttr(fl.path)}" style="font-weight:600;color:var(--indigo)">${esc(fl.name)}</a>
-                ${locked ? '' : `<button type="button" data-docdel="${f.id}" data-docidx="${fi}" title="Remove" style="border:0;background:transparent;color:var(--muted);cursor:pointer">✕</button>`}</span>`).join('')}
-              ${locked ? '' : `<label class="btn small" style="cursor:pointer">&#8593; Upload<input type="file" data-docup="${f.id}" multiple style="display:none"></label>`}
-              ${files.length ? '' : '<span style="font-size:11.5px;color:var(--muted)">No file yet</span>'}
-            </div>`;
-        } else if (f.type === 'checkboxes') {
+        if (f.type === 'checkboxes') {
           inputHtml = `<div class="checkbox-group" data-id="${f.id}">
             ${f.options.map(o => `<label class="checkbox-item"><input type="checkbox" ${disAttr} value="${escAttr(o)}" ${val.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}
           </div>`;
@@ -2470,7 +2256,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
               </div>`).join('') || '<div style="font-size:11.5px;color:var(--muted);">No supporting files uploaded yet.</div>'}
             </div>`;
         } else if (f.history) {
-          const opts = [...new Set([...(LIVE_OPTS[f.id] || []), ...(peopleHistory[f.id] || [])])];
+          const opts = (peopleHistory[f.id] || []);
           inputHtml = `<input class="${filledClass}" type="text" data-id="${f.id}" value="${escAttr(val)}" list="dl_${f.id}" ${disAttr} placeholder="Enter ${escAttr(f.label.toLowerCase())}">
             <datalist id="dl_${f.id}">${opts.map(o => `<option value="${escAttr(o)}">`).join('')}</datalist>`;
         } else if (f.type === 'textarea') {
@@ -2486,20 +2272,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         if (el.type === 'checkbox' || el.type === 'file') return;
         el.addEventListener('input', e => onFieldChange(e, stage));
         el.addEventListener('blur', e => validateField(e.target, stage));
-        if (['clientName','programmeName'].includes(el.dataset.id)) el.addEventListener('change', e => applySmartDefaults(e.target.dataset.id));
       });
-
-      wrap.querySelectorAll('[data-docyn]').forEach(el => el.addEventListener('change', () => renderForm()));
-      wrap.querySelectorAll('[data-docup]').forEach(el => el.addEventListener('change', e => { docUpload(rec, stage, e.target.dataset.docup, e.target.files); e.target.value = ''; }));
-      wrap.querySelectorAll('[data-docdel]').forEach(el => el.addEventListener('click', e => { const b = e.currentTarget; docRemove(rec, b.dataset.docdel, parseInt(b.dataset.docidx, 10)); }));
-      wrap.querySelectorAll('[data-docopen]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); docOpen(e.currentTarget.dataset.docopen); }));
-      if (stage.key === 'client') {
-        const cn = wrap.querySelector('[data-id=clientName]'), pn = wrap.querySelector('[data-id=programmeName]');
-        const k = String(d.clientName || '').trim().toLowerCase();
-        if (cn && k && LIVE_CLIENTS.length && !LIVE_CLIENTS.some(c => String(c.client_name || '').trim().toLowerCase() === k))
-          cn.insertAdjacentHTML('afterend', '<div style="font-size:11.5px;color:#8a5a00;margin-top:4px">New client: not in ApexOne yet. It will be added on submit, so check the spelling against the list first.</div>');
-        if (pn) pn.insertAdjacentHTML('afterend', accNote(d));
-      }
 
       wrap.querySelectorAll('.checkbox-group').forEach(group => {
         const id = group.dataset.id;
@@ -2582,47 +2355,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       });
     }
 
-    // Smart defaults: fill only EMPTY fields. Qualification -> Level (NQF); client -> details + usual PM from that client's latest programme.
-    const CLIENT_DEFAULT_FIELDS = ['projectManager','relationshipManager','provider','companyRegNumber','clientSETA','clientSDL','clientContactNumber','clientEmail','companyAddress'];
-    function applySmartDefaults(id) {
-      const rec = currentRec();
-      if (!rec || isRecordLocked(rec)) return;
-      const d = rec.data, filled = [];
-      if (id === 'programmeName' && !String(d.level || '').trim()) {
-        const m = String(d.programmeName || '').match(/NQF\s*(\d+)/i);
-        if (m) { d.level = 'NQF ' + m[1]; filled.push('Level'); }
-      }
-      if (id === 'programmeName') {
-        const g = accFor(saqaOf(d)).find(a => a.status === 'Accreditation granted');
-        if (g && g.quality_partner && !String(d.qualificationSETA || '').trim()) { d.qualificationSETA = g.quality_partner; filled.push('Qualification SETA'); }
-        if (g && g.nqf && !String(d.level || '').trim()) { d.level = 'NQF ' + g.nqf; filled.push('Level'); }
-      }
-      if (id === 'clientName') {
-        const key = String(d.clientName || '').trim().toLowerCase();
-        const c = key && LIVE_CLIENTS.find(x => String(x.client_name || '').trim().toLowerCase() === key);
-        if (c) {
-          const cf = c.fields || {};
-          [['clientEmail', c.contact_email || cf.Email], ['clientContactNumber', c.contact_number || cf.Phone], ['companyAddress', cf.Address],
-           ['relationshipManager', c.sales_person], ['projectManager', c.project_manager]].forEach(([f, v]) => {
-            if (!String(d[f] || '').trim() && v && String(v).trim()) { d[f] = String(v).trim(); filled.push(f); }
-          });
-        }
-        const prev = key && programmes.filter(p => p.id !== rec.id && p.data && String(p.data.clientName || '').trim().toLowerCase() === key)
-          .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0));
-        if (prev && prev.length) {
-          CLIENT_DEFAULT_FIELDS.forEach(f => {
-            if (String(d[f] || '').trim()) return;
-            const v = prev.map(p => p.data[f]).find(v => v && String(v).trim());
-            if (v) { d[f] = v; filled.push(f); }
-          });
-        }
-      }
-      if (!filled.length) { if (id === 'programmeName') renderPanel(); return; }
-      rec.updatedAt = Date.now();
-      saveData(); renderPanel(); renderTabsEl(); renderLiveDocument(rec);
-      showToast(id === 'clientName' ? `Filled ${filled.length} field(s) from ApexOne and earlier programmes for this client. Check and change if needed.` : `Filled from the qualification: ${filled.join(', ')}.`);
-    }
-
     function onFieldChange(e, stage) {
       const rec = currentRec();
       if (!rec || isRecordLocked(rec)) return;
@@ -2657,7 +2389,9 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       const rec = currentRec();
       const errBox = el.parentElement.querySelector('.errmsg');
       let error = '';
-      if (field.afterField && rec.data[id] && rec.data[field.afterField]) {
+      if (field.required && !rec.data[id]) {
+        error = `${field.label} is required.`;
+      } else if (field.afterField && rec.data[id] && rec.data[field.afterField]) {
         if (new Date(rec.data[id]) < new Date(rec.data[field.afterField])) {
           error = `${field.label} cannot be before ${stage.fields.find(f => f.id === field.afterField).label}.`;
         }
@@ -2683,16 +2417,11 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         <div class="stage-head">
           <div class="stage-eyebrow">Final deliverable (not a stage)</div>
           <h2>Rollout Schedule</h2>
-          <p>The Approved Implementation Schedule (Excel) uploaded under Documents fills this automatically. Check and edit it here, or import it here if it was a PDF.</p>
-        </div>
-        <div class="grid2">
-          <div class="field"><label for="ro_fisa">FISA date</label><input type="text" id="ro_fisa" data-id="ro_fisa" ${disAttr} value="${escAttr(ro.fisaDate)}" placeholder="YYYY-MM-DD"></div>
-          <div class="field"><label for="ro_sub">Final submission date</label><input type="text" id="ro_sub" ${disAttr} value="${escAttr(ro.submissionDate)}" placeholder="YYYY-MM-DD"></div>
-          <div class="field full-span"><label for="ro_res">Results date</label><input type="text" id="ro_res" ${disAttr} value="${escAttr(ro.resultsDate)}" placeholder="YYYY-MM-DD"></div>
+          <p>Import a spreadsheet, configure custom columns, or edit modules and subjects directly here or in the live preview on the right.</p>
         </div>
 
         <div class="rollout-toolbar">
-          <div class="hint">${ro.sourceMeta ? `Linked to original file: <b>${esc(ro.sourceMeta.fileName)}</b> (sheet: <b>${esc(ro.sourceMeta.sheetName)}</b>).` : 'No rollout yet. Upload the Approved Implementation Schedule (Excel) under Documents, or import it here.'}</div>
+          <div class="hint">${ro.sourceMeta ? `Linked to original file: <b>${esc(ro.sourceMeta.fileName)}</b> (sheet: <b>${esc(ro.sourceMeta.sheetName)}</b>).` : 'Import an Excel rollout schedule or build modules manually.'}</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             <button type="button" class="btn primary small" id="importRolloutBtn" ${disAttr}>📥 Import from Excel</button>
             <button type="button" class="btn gold small" id="addModuleBtn" ${disAttr}>+ Add Module</button>
@@ -2725,7 +2454,12 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           <div id="colsWrap" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
 
-        
+        <div class="grid2">
+          <div class="field"><label for="ro_fisa">FISA / EISA Date</label><input type="text" id="ro_fisa" ${disAttr} value="${escAttr(ro.fisaDate)}" placeholder="YYYY-MM-DD"></div>
+          <div class="field"><label for="ro_sub">Final Submission Date</label><input type="text" id="ro_sub" ${disAttr} value="${escAttr(ro.submissionDate)}" placeholder="YYYY-MM-DD"></div>
+          <div class="field full-span"><label for="ro_res">Results Date</label><input type="text" id="ro_res" ${disAttr} value="${escAttr(ro.resultsDate)}" placeholder="YYYY-MM-DD"></div>
+        </div>
+
         <div id="modulesWrap"></div>
       `;
 
@@ -2982,7 +2716,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       const indTime = ro.inductionTime || d.inductionTime || '';
       const totalCr = totalRolloutCredits(ro);
       const rosterLines = (d.learnerRoster || '').split('\n').map(s => s.trim()).filter(Boolean);
-      const files = Object.keys(d).filter(k => /Files$/.test(k)).flatMap(k => Array.isArray(d[k]) ? d[k] : []);
+      const files = Array.isArray(d.supportingDocuments) ? d.supportingDocuments : [];
 
       const columns = ro.columns && ro.columns.length ? ro.columns : cloneDefaultCols();
       const { perSubjectCols, moduleCols } = splitCols(columns);
@@ -3090,7 +2824,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
           <div class="doc-meta-right">
             <div style="font-weight:800;font-size:14px;color:var(--yellow);">${esc(d.clientName || 'Client Name Incomplete')}</div>
             <div>Induction: ${esc(indDate || 'Unset')}${indTime ? ' &middot; ' + esc(indTime) : ''}</div>
-            <div>FISA: ${esc(ro.fisaDate || 'Unset')} &middot; Submission: ${esc(ro.submissionDate || 'Unset')} &middot; Results: ${esc(ro.resultsDate || 'Unset')}</div>
           </div>
         </header>
 
@@ -3313,14 +3046,13 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
       const resultEl = document.getElementById('handoverPreviewResult');
       errEl.style.display = 'none';
 
-      const { errors, warnings, links } = getValidationReport(rec);
+      const { errors, warnings } = getValidationReport(rec);
       const summaryBox = document.getElementById('handoverValidationSummary');
       let html = '';
       if (errors.length > 0) {
         html += `<div style="padding:10px 12px;background:var(--semantic-danger-bg);color:var(--semantic-danger-ink);border:1px solid var(--semantic-danger-border);border-radius:6px;font-size:12px;margin-bottom:8px;">
           <b>Required fields missing or invalid (${errors.length}):</b>
-          <ul style="margin:4px 0 0 18px;padding:0;">${errors.map((e, i) => `<li><a href="#" class="ho-jump" data-s="${links[i].s}" data-f="${escAttr(links[i].f)}" style="color:inherit">${esc(e)}</a></li>`).join('')}</ul>
-          <button type="button" class="btn small" id="hoJumpFirst" style="margin-top:6px">Go to first missing field</button>
+          <ul style="margin:4px 0 0 18px;padding:0;">${errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
         </div>`;
       } else {
         html += `<div style="padding:10px 12px;background:var(--semantic-success-bg);color:var(--semantic-success-ink);border:1px solid var(--semantic-success-border);border-radius:6px;font-size:12px;font-weight:700;margin-bottom:8px;">
@@ -3333,9 +3065,6 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         </div>`;
       }
       summaryBox.innerHTML = html;
-      summaryBox.querySelectorAll('.ho-jump').forEach(a => a.onclick = ev => { ev.preventDefault(); jumpToField(+a.dataset.s, a.dataset.f); });
-      const hoFirst = document.getElementById('hoJumpFirst');
-      if (hoFirst) hoFirst.onclick = () => jumpToField(links[0].s, links[0].f);
       document.getElementById('handoverConfirmBtn').disabled = errors.length > 0 || isRecordLocked(rec);
 
       const d = rec.data;
@@ -3392,7 +3121,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
         // Sign-off is the next step of initiation: go straight to it in ApexOne.
         if (data && data.status === 'initiated') {
           showToast(`Programme #${data.id} submitted. Opening its sign-off; ${pmEmail} takes over once it is approved.`);
-          setTimeout(() => { window.top.location.href = '/preview/#handover/' + encodeURIComponent(data.id); }, 1500);
+          setTimeout(() => { window.location.href = 'index.html#view=programmes&signoff=' + encodeURIComponent(data.id); }, 1500);
         }
         else showToast(`Handed over to ${pmEmail}: programme #${data.id} is now live in the Programme Ledger.`);
       } catch (e) {
@@ -3416,6 +3145,12 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     document.getElementById('downloadRolloutBtn').addEventListener('click', () => downloadRolloutSchedule(currentRec()));
     document.getElementById('downloadStyledXlsxBtn').addEventListener('click', () => downloadStyledRolloutXlsx(currentRec()));
     document.getElementById('topSubmitSignoffBtn').addEventListener('click', () => openHandoverModal(currentRec()));
+    document.getElementById('quickAddModuleBtn').addEventListener('click', () => addNewModuleToCurrent());
+    document.getElementById('quickImportRolloutBtn').addEventListener('click', () => {
+      if (isRecordLocked(currentRec())) return;
+      document.getElementById('rolloutFileInput').value = '';
+      document.getElementById('rolloutFileInput').click();
+    });
     document.getElementById('togglePreviewModeBtn').addEventListener('click', e => {
       const isFull = document.body.classList.toggle('preview-only');
       e.currentTarget.textContent = isFull ? '✏ Exit Full Document Mode' : '👁 Full Document Mode';
@@ -3426,38 +3161,5 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
        ========================================================================== */
     document.getElementById('logoutBtn').addEventListener('click', doLogout);
   </script>
-<script>
-/* Learner intake supply check (18 Nov 2026): for Unemployed / Both programmes, shows how many ClickUp Recruitment Candidates are eligible.
-   Counts only (clickup-relay action 'supply'); no names or personal data reach this page. ClickUp is read-only. */
-(function () {
-  var t = null, last = '';
-  function val(id) { var el = document.querySelector('[data-id="' + id + '"]'); return el ? String(el.value || '').trim() : ''; }
-  function box() {
-    var a = document.querySelector('[data-id="employment"]'); if (!a) return null;
-    var w = a.closest('.field') || a.parentElement, b = document.getElementById('pisupply');
-    if (!b) { b = document.createElement('div'); b.id = 'pisupply'; b.style.cssText = 'grid-column:1/-1;margin:4px 0 12px;padding:10px 12px;border:1px solid #c9d6ef;border-radius:8px;background:#f4f7fd;font-size:13px;line-height:1.45'; w.parentElement.insertBefore(b, w.nextSibling); }
-    return b;
-  }
-  async function run() {
-    var b = box(); if (!b) return;
-    if (!/unemploy|both/i.test(val('employment'))) { b.style.display = 'none'; return; }
-    b.style.display = '';
-    var lv = (val('level').match(/\d+/) || [''])[0], venue = val('facilitationVenue') || val('premises'), n = +val('numLearners') || 0, key = [lv, venue, n].join('|');
-    if (key === last && b.getAttribute('data-done')) return; last = key;
-    b.innerHTML = '<b>Candidate supply</b> · checking Recruitment Candidates…';
-    try {
-      var r = await supabaseClient.functions.invoke('clickup-relay', { body: { action: 'supply', nqf: lv || null, venue: venue } }), d = r.data;
-      if (r.error || !d || !d.ok) throw 0;
-      var enough = n ? (d.eligible >= n ? '<span style="color:#107c10;font-weight:600">enough for ' + n + ' places</span>' : '<span style="color:#c50f1f;font-weight:600">only ' + d.eligible + ' for ' + n + ' places: more recruiting needed</span>') : 'add No. of Learners to compare';
-      b.innerHTML = '<b>Candidate supply</b> for NQF ' + (lv || 'any level') + ': <b>' + d.eligible + '</b> eligible (' + enough + ') · ' + d.blackPwd + ' Black PwD · ' + d.blackWomen + ' Black women · ' + d.pwd + ' PwD · '
-        + (d.province ? d.inProvince + ' in ' + d.province : 'add the facilitation venue to see how many live in that province')
-        + '<div style="color:#666;font-size:12px;margin-top:2px">Counts only, from ClickUp › Recruitment Candidates (read-only). At hand-over, Unemployed and Both programmes go to Recruitment as well as the PM.</div>';
-      b.setAttribute('data-done', '1');
-    } catch (_) { b.innerHTML = '<b>Candidate supply</b> · could not check right now.'; }
-  }
-  document.addEventListener('change', function (e) { if (e.target && e.target.closest && e.target.closest('[data-id]')) { clearTimeout(t); t = setTimeout(run, 600); } }, true);
-  new MutationObserver(function () { if (!document.getElementById('pisupply') && document.querySelector('[data-id="employment"]')) { clearTimeout(t); t = setTimeout(function () { last = ''; run(); }, 400); } }).observe(document.body, { childList: true, subtree: true });
-})();
-</script>
 </body>
 </html>

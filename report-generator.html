@@ -559,10 +559,6 @@ body{font-family:var(--font);background:#0B1220;color:var(--dark);min-height:100
 .badge-nyc{background:var(--warn-bg);color:var(--warn);border:1px solid #FAC775}
 .badge-na{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
 .badge-pending{background:#EEF2FF;color:#4F46E5;border:1px solid #C7D2FE}
-.badge-sub{background:#EBF2FF;color:#2D4A7A;border:1px solid #BFD3F2}
-.unit-sub{background:#EBF2FF;color:#2D4A7A;border:1px solid #BFD3F2}
-.us-ovr{display:block;margin:4px auto 0;font-family:inherit;font-size:7.5pt;padding:2px 4px;border:1px solid var(--border);border-radius:6px;color:var(--body);background:#fff}
-.us-ovr-tag{display:block;font-size:7pt;color:var(--muted);margin-top:2px}
 .badge-terminated{background:#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5;margin-left:6px}
 
 /* ATTENDANCE PILLS */
@@ -3162,13 +3158,7 @@ function _pickAutoMonth(prog){
   if(!months.length)return null;
   const needsChanges=months.find(m=>programmeReportStatus[m]?.status==='needs_changes');
   if(needsChanges)return needsChanges;
-  // Prefer last calendar month (the report due this cycle); otherwise the most
-  // recent month up to last month that has no report. Never an old gap first.
-  const _now=new Date(),_lm=new Date(_now.getFullYear(),_now.getMonth()-1,1);
-  const _lmKey=_lm.getFullYear()*12+_lm.getMonth();
-  const _key=m=>{const x=String(m).match(/^(\w+) (\d{4})$/);return x?(+x[2])*12+_AUTO_MONTH_NAMES.indexOf(x[1]):null;};
-  const _open=m=>!programmeReportStatus[m]||!programmeReportStatus[m].status;
-  const neverSent=[...months].reverse().find(m=>{const k=_key(m);return k!==null&&k<=_lmKey&&_open(m);});
+  const neverSent=months.find(m=>!programmeReportStatus[m]||!programmeReportStatus[m].status);
   return neverSent||null;
 }
 // A real user change of client/programme ends the "page-load auto-pick" mode (capture
@@ -3473,7 +3463,7 @@ async function init(){
       (cached.clients||[]).forEach(cc=>{if(isTempId(cc.id)&&!c.find(x=>x.id===cc.id))c.push(cc);});
       (cached.programmes||[]).forEach(pp=>{if(isTempId(pp.id)&&!p.find(x=>x.id===pp.id))p.push(pp);});
     }
-    {const _s=await _pmScope(c,p);clients=_s.c;programmes=_s.p;} assessors=a;
+    clients=c; programmes=p; assessors=a;
     if(t&&t[0]){
       applyTenantBranding(t[0]);
       if(t[0].id!==undefined)TENANT_DB_ID=t[0].id;
@@ -3591,16 +3581,8 @@ function monitoringLabel(prog){
 // instead of assuming all three are always required for "Completed".
 // Falls back to requiring all three if no unit standards are captured yet,
 // preserving prior behaviour for clients not using the Unit Standards panel.
-// A unit standard belongs on this programme's report when it matches the
-// programme's SAQA ID and its module isn't excluded. Unit standards are shared
-// per SAQA ID, so e.g. a skills programme using only Module 1 of SAQA 59201
-// must not show the Module 2 units other programmes of that SAQA run.
-function _usInProg(u,prog){
-  if(u.saqa_id&&prog&&u.saqa_id!==prog.saqa_id)return false;
-  return !excludedModuleSet(prog).has(+(u.mod||1));
-}
 function moduleAppliesTypes(prog,modNum){
-  const list=prog?unitStandards.filter(u=>+u.mod===+modNum&&_usInProg(u,prog)):[];
+  const list=prog?unitStandards.filter(u=>+u.mod===+modNum&&(!u.saqa_id||u.saqa_id===prog.saqa_id)):[];
   if(!list.length)return{km:true,pm:true,wm:true};
   const applies={km:false,pm:false,wm:false};
   list.forEach(u=>{
@@ -3935,10 +3917,6 @@ function saveNarratives(showToast=false){
   // "No classes held this month" flag (see setNoClasses/buildAttendanceRegisterPage) —
   // not a daKeys() field or a [data-nar] textarea, so it needs its own persist line.
   if(narratives.no_classes!==undefined)data.no_classes=narratives.no_classes===true||narratives.no_classes==='true';
-  // Per-report contact (see _reportContact) — not a [data-nar] field either.
-  ['contact_person','contact_number'].forEach(k=>{if(narratives[k]!==undefined)data[k]=narratives[k];});
-  // PM unit standard status overrides (see setUnitStatus).
-  if(narratives._usStatus&&Object.keys(narratives._usStatus).length)data._usStatus=narratives._usStatus;
   // survey
   const sv={};
   // Only record the checked element per question (store column name, not boolean)
@@ -4859,7 +4837,7 @@ function generateReport(skipChecklistGate){
   // (legacy quals can have 5+ modules; a hardcoded list left module 5+
   // untaggable for review comments).
   {
-    const modChipUnits=unitStandards.filter(u=>_usInProg(u,prog));
+    const modChipUnits=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id);
     const modNums=[...new Set(modChipUnits.map(u=>u.mod||1))].sort((a,b)=>a-b);
     const wrap=document.getElementById('review-tag-mod-chips');
     if(wrap){
@@ -5008,7 +4986,7 @@ function headerBrandText(p){return p.logoRevUrl?'':`<span class="page-header-bra
         <span style="color:rgba(255,255,255,.2);margin:0 6px">|</span>`;}
 function modTotal(modNum){
   const prog=activeProgramme;let mx=0;
-  (unitStandards||[]).forEach(u=>{if(!prog||_usInProg(u,prog))mx=Math.max(mx,+u.mod||0);});
+  (unitStandards||[]).forEach(u=>{if(!prog||!u.saqa_id||u.saqa_id===prog.saqa_id)mx=Math.max(mx,+u.mod||0);});
   return Math.max(mx,+modNum||1);
 }
 // Light module bar with accent stripe + progress rail (screen buttons restyled for light bg)
@@ -5057,7 +5035,7 @@ function computeCoverStats(pLearners,prog){
   // Only modules that have started by the end of the reporting month count —
   // placeholder NYCs on upcoming modules mustn't flag learners on the cover,
   // and "modules on track" is out of the modules actually running.
-  const totalMods=[...new Set(unitStandards.filter(u=>_usInProg(u,prog)).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m)).length;
+  const totalMods=[...new Set(unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m)).length;
   const attDates=getAttDates().map(normDateKey);
   let attSum=0,attCount=0;
   pLearners.forEach(l=>{
@@ -5070,7 +5048,7 @@ function computeCoverStats(pLearners,prog){
     if(t>0){attSum+=Math.round(pr/t*100);attCount++;}
   });
   const avgAtt=attCount>0?Math.round(attSum/attCount):null;
-  const modNums=[...new Set(unitStandards.filter(u=>_usInProg(u,prog)).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m));
+  const modNums=[...new Set(unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id).map(u=>u.mod||1))].filter(m=>!_modNotStarted(prog,m));
   let flaggedModules=0;const flaggedLearnerIds=new Set();
   const legacy=isLegacyProgramme(prog);
   if(legacy){
@@ -5177,8 +5155,8 @@ function buildCoverPage(prog,client,month){
         </div>
         <div class="cover-client-block">
           <div class="cover-field"><label>Client</label><span>${esc(client.client_name)}</span></div>
-          ${(()=>{const cp=_reportContact(client);return`<div class="cover-field${cp.person?'':' cover-empty'}" data-edit="rcontact" style="cursor:pointer" title="Click to set the contact for this report only"><label>Contact Person</label><span>${esc(cp.person||'—')}</span></div>
-          <div class="cover-field${cp.number?'':' cover-empty'}" data-edit="rcontact" style="cursor:pointer" title="Click to set the contact for this report only"><label>Contact Number</label><span>${esc(cp.number||'—')}</span></div>`;})()}
+          <div class="cover-field${client.contact_person?'':' cover-empty'}"><label>Contact Person</label><span>${esc(client.contact_person||'—')}</span></div>
+          <div class="cover-field${client.contact_number?'':' cover-empty'}"><label>Contact Number</label><span>${esc(client.contact_number||'—')}</span></div>
           <div class="cover-field"><label>Facilitator</label><span>${esc(facilitator)}</span></div>
           <div class="cover-field"><label>Group</label><span>${esc(prog.group_name||'One Group')}</span></div>
           <div class="cover-field"><label>No. of Delegates</label><span>${pLearners.length} Learners</span></div><div class="cover-field${client.sales_person?'':' cover-empty'}" data-edit="client" style="cursor:pointer" title="Click to edit client"><label>Sales Person</label><span>${esc(client.sales_person||'—')}</span></div><div class="cover-field${client.project_manager?'':' cover-empty'}" data-edit="client" style="cursor:pointer" title="Click to edit client"><label>Project Manager</label><span>${esc(client.project_manager||'—')}</span></div><div class="cover-field full" data-edit="programme" style="cursor:pointer" title="Click to edit programme"><label>Programme</label><span>SAQA ID: ${esc(prog.saqa_id||'—')} (${esc(prog.qualification_code||'—')}) – ${esc(prog.programme_name||'—')}</span></div>
@@ -5282,7 +5260,7 @@ function buildExecSummaryPage(prog,client,pLearners,pn){
     // Achieved = Formative AND Summative both 'C' for that learner+module
     // (tracked per module, not per unit standard — same rule as
     // buildLegacyAssessmentPages' per-module credit total).
-    const legacyUnits=unitStandards.filter(u=>_usInProg(u,prog));
+    const legacyUnits=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id);
     const ov=narratives._eisa||{};
     const creditsByMod={};
     legacyUnits.forEach(u=>{const m=u.mod||1;creditsByMod[m]=(creditsByMod[m]||0)+(+u.credits||0);});
@@ -5696,7 +5674,7 @@ const MOD_STATUS_STYLE={
 // a result, so they must not keep a module pending forever.
 function moduleResultsPending(prog,n,pLearners){
   if(!prog||!pLearners||!pLearners.length)return null;
-  if(!(unitStandards||[]).some(u=>+u.mod===+n&&_usInProg(u,prog)))return null;
+  if(!(unitStandards||[]).some(u=>+u.mod===+n&&(!u.saqa_id||u.saqa_id===prog.saqa_id)))return null;
   const act=pLearners.filter(l=>!isLearnerTerminated(l.id)&&!isLearnerResigned(l.id));
   if(!act.length)return null;
   const ov=narratives._eisa||{};
@@ -5733,52 +5711,8 @@ function modStatusLabel(st,pend){
 // that used to test `v==='NYC'` for that purpose now calls
 // isEisaOutstanding(v) instead, so NS/RW aren't silently miscounted as
 // "no data yet".
-const EISA_RESULT_LABELS={C:'Competent',NYC:'Not Yet Competent',NS:'Non-Submission',RW:'Remediation',SUB:'Submitted'};
-// SUB = learner submitted, awaiting assessment. Not outstanding, and not counted towards risk.
-function _eisaBadge(v){return v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':v==='SUB'?'badge-sub':'badge-na';}
+const EISA_RESULT_LABELS={C:'Competent',NYC:'Not Yet Competent',NS:'Non-Submission',RW:'Remediation'};
 function isEisaOutstanding(v){return v==='NYC'||v==='NS'||v==='RW';}
-// Option 4 (Dec 2026): one KM/PM/WM result per module, but when it's NYC/NS/RW
-// the PM can tick which of that type's units are outstanding (e.g. KM07 but not
-// KM05). Saved in narratives._eisa as "<learner>_m<mod>_<km|pm|wm>_units" =
-// "KM07,…" (no data-eisa element uses that key). Badge reads "NYC · KM07".
-function _typeUnitIds(modNum,type){return(typeof unitStandards!=='undefined'?unitStandards:[]).filter(u=>+u.mod===+modNum&&_usInProg(u,activeProgramme)&&String(u.id||'').trim().toLowerCase().startsWith(type)).map(u=>String(u.id).trim());}
-function _unitPicks(key){const s=((narratives&&narratives._eisa)||{})[key+'_units']||'';return s?s.split(',').filter(Boolean):[];}
-function _resultText(v,key){const p=isEisaOutstanding(v)?_unitPicks(key):[];return(v||'—')+(p.length?' · '+p.join(' · '):'');}
-function _unitPickHtml(key,ids,v){
-  if(ids.length<2)return'';
-  const p=_unitPicks(key);
-  return`<details class="unit-pick no-print" data-pick="${key}" style="position:relative;display:${isEisaOutstanding(v)?'block':'none'};margin-top:3px;font-size:7.5pt"><summary style="cursor:pointer;color:var(--navy2,#2D4A7A);font-weight:700;list-style:none">Which units?</summary><div style="position:absolute;z-index:20;left:50%;transform:translateX(-50%);top:18px;background:#fff;border:1px solid #DEE5EF;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:8px 10px;min-width:120px;text-align:left">${ids.map(id=>`<label style="display:flex;gap:6px;align-items:center;margin:3px 0;font-size:8.5pt;white-space:nowrap"><input type="checkbox" value="${esc(id)}" ${p.includes(id)?'checked':''} onchange="setUnitPick(this)"> ${esc(id)}</label>`).join('')}<div style="font-size:7pt;color:#718096;margin-top:4px;white-space:normal">Tick the units not yet achieved.</div></div></details>`;
-}
-function setUnitPick(cb){
-  const box=cb.closest('.unit-pick'),key=box.dataset.pick;
-  const ids=[...box.querySelectorAll('input:checked')].map(i=>i.value);
-  if(!narratives._eisa)narratives._eisa={};
-  if(ids.length)narratives._eisa[key+'_units']=ids.join(',');else delete narratives._eisa[key+'_units'];
-  const sel=document.querySelector(`select[data-eisa="${key}"]`),ps=box.parentElement.querySelector('.result-print');
-  if(ps&&sel)ps.textContent=_resultText(sel.value,key);
-  buildUnitsTable._c=null;
-  autoSave();
-}
-// Per-unit auto status: a unit counts as Trained when, for every learner, each
-// applicable KM/PM/WM result is C or an outstanding result whose ticked units
-// don't include this one, exams are C/blank/N/A, and at least one tick was used
-// (so behaviour is unchanged when no units are ticked).
-function _unitAutoStatus(u,ms,prog){
-  if(ms==='trained'||!prog||isLegacyProgramme(prog))return ms;
-  const L=getProgrammeLearners();if(!L.length)return ms;
-  const id=String(u.id||'').trim(),applies=moduleAppliesTypes(prog,u.mod);let used=false;
-  const ok=L.every(l=>{
-    const ek=`${l.id}_m${u.mod}`,res=(eisaState[l.id]||{})[u.mod]||{};
-    const g=f=>{const s=(narratives._eisa||{})[`${ek}_${f}`];return s!==undefined?s:(res[f]||'');};
-    if(!['C','','N/A'].includes(g('examv1'))||!['C','','N/A'].includes(g('examv2')))return false;
-    return['km','pm','wm'].filter(k=>applies[k]).every(k=>{
-      const v=g(k);if(v==='C')return true;
-      if(isEisaOutstanding(v)){const p=_unitPicks(`${ek}_${k}`);if(p.length&&!p.includes(id)){used=true;return true;}}
-      return false;
-    });
-  });
-  return ok&&used?'trained':ms;
-}
 function eisaResultLabel(v){return EISA_RESULT_LABELS[v]||'';}
 // Shared "overall module status for this learner" used by the Assessment
 // Results table, its live onchange handler, and the Learner Report Card —
@@ -5789,40 +5723,20 @@ function eisaOverallLabel(allC,vals){
   if(vals.some(v=>v==='NS'))return'Non-Submission';
   if(vals.some(v=>v==='RW'))return'Remediation';
   if(vals.some(v=>v==='NYC'))return'Not Yet Competent';
-  if(vals.some(v=>v==='SUB'))return'Submitted – awaiting assessment';
   if(!vals.some(v=>v&&v!=='N/A'))return'Not yet assessed';
   return'Pending';
 }
 function eisaOverallBadgeClass(allC,vals){
   if(allC)return'badge-c';
   if(vals.some(isEisaOutstanding))return'badge-nyc';
-  if(vals.some(v=>v==='SUB'))return'badge-sub';
   return'badge-pending';
 }
 // Shared per-learner risk rating — mirrors the logic used on the Participation
 // page (getRiskLabel/getLegacyRiskLabel) so risk counts stay consistent
 // wherever they're shown in the report (Participation page, Executive Summary).
-// Learner's attendance % for this report (same calc as the Executive Summary); null = no sessions recorded.
-function _learnerAttPct(l){
-  let pr=0,t=0;
-  getAttDates().map(normDateKey).forEach(d=>{
-    const s=((narratives._att||{})[`${l.id}_${d}`])||(attState[l.id]?.[d])||'';
-    if(s==='P'){pr++;t++;}else if(s==='A'){t++;}
-  });
-  return t>0?Math.round(pr/t*100):null;
-}
-// Risk = results first, then attendance can only raise it:
-// 0% attendance -> High; below ATT_THRESHOLD -> at least Medium; no sessions recorded -> ignored.
 function getLearnerRiskLabel(l){
-  const r=_resultsRiskLabel(l),att=_learnerAttPct(l);
-  if(att===null)return r;
-  if(att===0)return'High';
-  if(att<ATT_THRESHOLD&&(r==='Low'||r==='Unknown'))return'Medium';
-  return r;
-}
-function _resultsRiskLabel(l){
   if(isLegacyProgramme(activeProgramme)){
-    const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
+    const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===activeProgramme.saqa_id);
     if(!units.length)return'Unknown';
     let nyc=0,total=0;
     const ov=narratives._eisa||{};
@@ -5830,9 +5744,8 @@ function _resultsRiskLabel(l){
     // standard (see legacyFormativeValue/legacySummativeValue/legacyLogbookValue).
     new Set(units.map(u=>u.mod||1)).forEach(modNum=>{
       if(_modNotStarted(activeProgramme,modNum))return;
-      // Module has started: NC (Not Yet Competent), NYC (Not Yet Trained) and NS (Not Yet Started) all count as not achieved.
       legacyResultVals(ov,l.id,modNum).forEach(v=>{
-        if(v){total++;if(v!=='C')nyc++;}
+        if(v&&v!=='NS'){total++;if(v==='NYC')nyc++;}
       });
     });
     if(!total)return'Unknown';
@@ -5842,7 +5755,7 @@ function _resultsRiskLabel(l){
   const res=eisaState[l.id]||{};
   if(!Object.keys(res).length)return'Unknown';
   let nyc=0,total=0;
-  displayModuleNums(activeProgramme).forEach(m=>{if(_modNotStarted(activeProgramme,m))return;const r=res[m]||{};['km','pm','wm'].forEach(k=>{if(r[k]&&r[k]!=='SUB'){total++;if(isEisaOutstanding(r[k]))nyc++;}});});
+  displayModuleNums(activeProgramme).forEach(m=>{if(_modNotStarted(activeProgramme,m))return;const r=res[m]||{};['km','pm','wm'].forEach(k=>{if(r[k]){total++;if(isEisaOutstanding(r[k]))nyc++;}});});
   if(!total)return'Unknown';
   const pct=nyc/total;
   return pct===0?'Low':pct<=0.5?'Medium':'High';
@@ -5893,7 +5806,7 @@ function buildOverviewPage(prog,client,pLearners,pn=2){
   const qctoProgress=legacy?null:computeQctoModuleProgress(modNums,pLearners);
   const legacyProgress=legacy?computeLegacyModuleProgress(modNums,prog,pLearners):null;
   const mods=modNums.map(n=>{
-    const modUnits=unitStandards.filter(u=>u.mod===n&&_usInProg(u,prog));
+    const modUnits=unitStandards.filter(u=>u.mod===n&&(!u.saqa_id||u.saqa_id===prog.saqa_id));
     const unitStr=modUnits.length?modUnits.map(u=>u.id).join(' · '):(legacy?'':`KM-0${n} · PM-0${n} · WM-0${n}`);
     // cls is a legacy CSS hook (.mod-card.m1..m4); harmless beyond m4 since the
     // inline --mc custom property (set below) always overrides the CSS fallback colour.
@@ -5978,8 +5891,8 @@ function buildOverviewPage(prog,client,pLearners,pn=2){
       const excludedNums=[...excludedModuleSet(prog)].filter(n=>n>=1&&n<=4).sort((a,b)=>a-b);
       if(!excludedNums.length)return'';
       return `<div class="no-print" style="font-size:7.5pt;color:rgba(255,255,255,.35);margin:-4px 0 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <span>Hidden (not part of this programme): ${excludedNums.map(n=>`Module ${n}`).join(', ')}</span>
-        ${excludedNums.map(n=>`<a href="javascript:void(0)" style="color:var(--gold2);text-decoration:underline" onclick="if(confirm('Add Module ${n} back into this programme?\\n\\nOnly do this if the programme really has a Module ${n}. It will show on the report again and will need dates and a narrative before the report can be sent.'))setModuleExcluded(${n},false)">Add Module ${n} back</a>`).join('')}
+        <span>Not part of this programme: ${excludedNums.map(n=>`Module ${n}`).join(', ')}</span>
+        ${excludedNums.map(n=>`<a href="javascript:void(0)" style="color:var(--gold2);text-decoration:underline" onclick="setModuleExcluded(${n},false)">Restore Module ${n}</a>`).join('')}
       </div>`;
     })()}
     <div id="overview-narratives" class="sec-header" style="margin-top:12px"><div class="sec-accent" style="background:var(--red)"></div>
@@ -6050,7 +5963,34 @@ function buildParticipationPage(pLearners,nar,pn=3){
     let s=0;[...id].forEach((c,i)=>{let n=parseInt(c);if(i%2===1){n*=2;if(n>9)n-=9;}s+=n;});
     return s%10===0?{status:'valid',text:'Valid SA ID'}:{status:'invalid',text:'Luhn check failed'};
   }
-  function getRiskLabel(l){return getLearnerRiskLabel(l);}
+  function getRiskLabel(l){
+    const res=eisaState[l.id]||{};
+    const hasAny=Object.keys(res).length>0;
+    if(isLegacyProgramme(activeProgramme))return getLegacyRiskLabel(l);
+    if(!hasAny)return'Unknown';
+    let nyc=0,total=0;
+    displayModuleNums(activeProgramme).forEach(m=>{if(_modNotStarted(activeProgramme,m))return;const r=res[m]||{};['km','pm','wm'].forEach(k=>{if(r[k]){total++;if(isEisaOutstanding(r[k]))nyc++;}});});
+    if(!total)return'Unknown';
+    const pct=nyc/total;
+    return pct===0?'Low':pct<=0.5?'Medium':'High';
+  }
+  // Legacy equivalent: risk based on the proportion of Not-Yet-Achieved unit standards.
+  function getLegacyRiskLabel(l){
+    const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===activeProgramme.saqa_id);
+    if(!units.length)return'Unknown';
+    let nyc=0,total=0;
+    const ov=nar._eisa||{};
+    // Formative/Summative/Logbook are tracked once per learner per module.
+    new Set(units.map(u=>u.mod||1)).forEach(modNum=>{
+      if(_modNotStarted(activeProgramme,modNum))return;
+      legacyResultVals(ov,l.id,modNum).forEach(v=>{
+        if(v&&v!=='NS'){total++;if(v==='NYC')nyc++;}
+      });
+    });
+    if(!total)return'Unknown';
+    const pct=nyc/total;
+    return pct===0?'Low':pct<=0.5?'Medium':'High';
+  }
   const p=activeProvider||PROVIDERS.apex;
   const thead=`<thead><tr style="${thVars(p)}"><th style="width:110px">First Name</th><th style="width:135px">Surname</th><th>Comments &amp; Observations</th></tr></thead>`;
   const narColgroup=`<colgroup><col style="width:110px"><col style="width:135px"><col></colgroup>`;
@@ -6089,7 +6029,7 @@ function buildParticipationPage(pLearners,nar,pn=3){
   // Legacy: at least half the registered unit standards' credits achieved.
   function learnerIsCompetent(l){
     if(isLegacyProgramme(activeProgramme)){
-      const units=unitStandards.filter(u=>_usInProg(u,activeProgramme));
+      const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===activeProgramme.saqa_id);
       const totalCredits=units.reduce((s,u)=>s+(+u.credits||0),0);
       if(!totalCredits)return false;
       const ov=nar._eisa||{};
@@ -6463,9 +6403,9 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
   // (see moduleAppliesTypes) instead of always rendering all three — a module
   // that's KM-only no longer shows two permanently-blank PM/WM columns.
   const cols=[
-    applies.km?{key:'km',label:'Knowledge (KM)'}:null,
-    applies.pm?{key:'pm',label:'Practical (PM)'}:null,
-    applies.wm?{key:'wm',label:'Workplace (WM)'}:null,
+    applies.km?{key:'km',label:units[0]}:null,
+    applies.pm?{key:'pm',label:units[1]}:null,
+    applies.wm?{key:'wm',label:units[2]}:null,
   ].filter(Boolean);
   const rows=pLearners.map(l=>{
     const res=(eisaState[l.id]||{})[modNum]||{};
@@ -6473,15 +6413,15 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
     const mkVal=(field,val)=>{const saved=(nar._eisa||{})[`${ek}_${field}`];return saved!==undefined?saved:val||'';};
     // NS (Non-Submission) and RW (Remediation) sit alongside NYC as the
     // specific reasons a result isn't Competent yet — see isEisaOutstanding.
-    const resultOptions=v=>`<option value="">&#8212;</option><option value="SUB" ${v==='SUB'?'selected':''}>SUB</option><option value="C" ${v==='C'?'selected':''}>C</option><option value="NYC" ${v==='NYC'?'selected':''}>NYC</option><option value="NS" ${v==='NS'?'selected':''}>NS</option><option value="RW" ${v==='RW'?'selected':''}>RW</option>`;
+    const resultOptions=v=>`<option value="">&#8212;</option><option value="C" ${v==='C'?'selected':''}>C</option><option value="NYC" ${v==='NYC'?'selected':''}>NYC</option><option value="NS" ${v==='NS'?'selected':''}>NS</option><option value="RW" ${v==='RW'?'selected':''}>RW</option>`;
     const mkResult=(field,val)=>{
       const v=mkVal(field,val);
-      const bc=_eisaBadge(v);
-      return`<div style="text-align:center"><select class="result-select result-screen" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}</select><span class="result-print badge ${bc}">${esc(_resultText(v,`${ek}_${field}`))}</span>${_unitPickHtml(`${ek}_${field}`,_typeUnitIds(modNum,field),v)}</div>`;
+      const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
+      return`<div style="text-align:center"><select class="result-select result-screen" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}</select><span class="result-print badge ${bc}">${v||'&#8212;'}</span></div>`;
     };
     const mkExam=(field,pctField,val,pct)=>{
       const v=mkVal(field,val);
-      const bc=_eisaBadge(v);
+      const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
       const pt=v||'&#8212;';
       return`<div style="text-align:center"><div class="exam-screen" style="display:flex;flex-direction:column;align-items:center;gap:2px"><select class="result-select" data-eisa="${ek}_${field}" onchange="syncResult(this)">${resultOptions(v)}<option value="N/A" ${v==='N/A'?'selected':''}>N/A</option></select></div><span class="exam-print badge ${v?bc:'badge-na'}" data-eisa-print="${ek}_${field}">${pt}</span></div>`;
     };
@@ -6494,13 +6434,9 @@ function buildAssessmentPage(pLearners,modNum,nar,pn){
     const colCells=cols.map(c=>`<td>${mkResult(c.key,resultVals[c.key])}</td>`).join('');
     return`<tr><td>${esc(l.first_name)} ${esc(l.last_name)}${terminatedTag(l.id,modNum)}</td>${colCells}<td>${mkExam('examv1','examv1_pct',res.examv1,res.examv1_pct)}</td><td>${mkExam('examv2','examv2_pct',res.examv2,res.examv2_pct)}</td><td style="text-align:center">${overall}</td></tr>`;
   }).join('');
-  // Header shows the module's real unit codes (same source as the overview
-  // page); the KM/PM/WM columns hold one result per component type, so they're
-  // labelled by type instead of the old made-up "KM-0N" codes.
-  const _modUnitIds=(typeof unitStandards!=='undefined'?unitStandards:[]).filter(u=>u.mod===modNum&&_usInProg(u,activeProgramme)).map(u=>u.id);
-  const headerUnitsLabel=_modUnitIds.length?_modUnitIds.join(' &middot; '):cols.map(c=>c.label).join(' &middot; ');
+  const headerUnitsLabel=cols.map(c=>c.label).join(' &middot; ');
   const colHeaders=cols.map(c=>`<th style="text-align:center">${c.label}</th>`).join('');
-  const body=`<div class="mod-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;${modHeaderStyle()}"><span>Assessment Results &#8212; Module ${modNum} &nbsp;&middot;&nbsp; ${headerUnitsLabel}</span>${modRail(modNum)}<span class="no-print" style="display:flex;gap:6px"><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'C')">Set all Competent</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'NYC')">Set all NYC</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv1','C')">Set all V1 = C</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv2','C')">Set all V2 = C</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkClearModule(${modNum})">Clear All</button></span></div><table class="data-table" style="break-inside:avoid;page-break-inside:avoid"><thead><tr style="${thVars()}"><th>Learner Name</th>${colHeaders}<th style="text-align:center">Exam V1</th><th style="text-align:center">Exam V2</th><th style="text-align:center">Provisional Status</th></tr></thead><tbody>${rows}</tbody></table><div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="badge badge-c">C = Competent</span><span class="badge badge-nyc">NYC = Not Yet Competent</span><span class="badge badge-nyc">NS = Non-Submission</span><span class="badge badge-nyc">RW = Remediation</span><span class="badge badge-sub">SUB = Submitted, awaiting assessment</span><span class="badge badge-na">&#8212; = Not Yet Assessed</span></div>`;
+  const body=`<div class="mod-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;${modHeaderStyle()}"><span>Assessment Results &#8212; Module ${modNum} &nbsp;&middot;&nbsp; ${headerUnitsLabel}</span>${modRail(modNum)}<span class="no-print" style="display:flex;gap:6px"><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'C')">Set all Competent</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetModuleResults(${modNum},'NYC')">Set all NYC</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv1','C')">Set all V1 = C</button><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkSetExam(${modNum},'examv2','C')">Set all V2 = C</button><span style="width:1px;background:rgba(255,255,255,.25);margin:0 2px"></span><button type="button" class="btn btn-ghost" style="font-size:7.5pt;padding:4px 9px" onclick="bulkClearModule(${modNum})">Clear All</button></span></div><table class="data-table" style="break-inside:avoid;page-break-inside:avoid"><thead><tr style="${thVars()}"><th>Learner Name</th>${colHeaders}<th style="text-align:center">Exam V1</th><th style="text-align:center">Exam V2</th><th style="text-align:center">Provisional Status</th></tr></thead><tbody>${rows}</tbody></table><div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="badge badge-c">C = Competent</span><span class="badge badge-nyc">NYC = Not Yet Competent</span><span class="badge badge-nyc">NS = Non-Submission</span><span class="badge badge-nyc">RW = Remediation</span><span class="badge badge-na">&#8212; = Not Yet Assessed</span></div>`;
   return pageShell(pn||4+modNum,0,activeClient.client_name,'Assessment — Module '+modNum,body);
 }
 
@@ -6609,7 +6545,7 @@ async function setModulePractical(n,on){
 }
 function buildLegacyAssessmentPages(pLearners,prog,nar,startPn){
   const allUnits=unitStandards
-    .filter(u=>_usInProg(u,prog))
+    .filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id)
     .sort((a,b)=>(a.mod||1)-(b.mod||1)||String(a.id).localeCompare(String(b.id)));
 
   if(!allUnits.length){
@@ -6917,7 +6853,7 @@ function getModuleTrainingStatus(modNum){
     return any?'progress':'nyt';
   }
   const applies=moduleAppliesTypes(activeProgramme,modNum);
-  let allTrained=true,anyProgress=false,anySub=false;
+  let allTrained=true,anyProgress=false;
   pLearners.forEach(l=>{
     const res=(eisaState[l.id]||{})[modNum]||{};
     const km=res.km||'',pm=res.pm||'',wm=res.wm||'',ev1=res.examv1||'',ev2=res.examv2||'';
@@ -6933,32 +6869,17 @@ function getModuleTrainingStatus(modNum){
     const modComplete=!!modStarted&&requiredVals.every(v=>v==='C')&&(ev1==='C'||ev1===''||ev1==='N/A')&&(ev2==='C'||ev2===''||ev2==='N/A');
     if(!modComplete)allTrained=false;
     if(modStarted&&!modComplete)anyProgress=true;
-    if(!modComplete&&[km,pm,wm,ev1,ev2].includes('SUB'))anySub=true;
   });
   if(allTrained)return'trained';
   const range=(typeof parseModDateRange==='function')?parseModDateRange(activeProgramme&&activeProgramme['module_'+modNum+'_dates']):null;
   if(range&&range.end&&range.end<_reportRefDate())return'completed';
-  if(anySub)return'submitted';
   if(anyProgress)return'progress';
   return'nyt';
 }
 
-// Unit standard status labels. Auto status comes from results (getModuleTrainingStatus);
-// the PM can override per unit standard, saved in the draft as narratives._usStatus.
-const US_STATUS={nyt:['Not Yet Trained','unit-nyt'],progress:['In Progress','unit-pending'],trained:['Trained','unit-complete'],submitted:['Submitted – awaiting assessment','unit-sub'],completed:['Completed','unit-complete']};
-function setUnitStatus(sel){
-  if(!narratives._usStatus)narratives._usStatus={};
-  if(sel.value)narratives._usStatus[sel.dataset.us]=sel.value;else delete narratives._usStatus[sel.dataset.us];
-  const td=sel.closest('td'),pill=td.querySelector('.unit-status');
-  const k=sel.value||sel.dataset.auto||'nyt';
-  pill.className='unit-status '+US_STATUS[k][1];pill.textContent=US_STATUS[k][0];
-  td.querySelector('.us-ovr-tag').textContent=sel.value?'Set by PM':'';
-  buildUnitsTable._c=null;
-  autoSave();
-}
 function buildUnitsTable(prog){
   const modColors=(activeProvider||PROVIDERS.apex).modShades||['#1A365D','#0F6B6B','#5B3A8C','#B84E0A','#8C3A5B','#3A8C5B','#8C7A3A','#3A5B8C'];
-  const units=unitStandards.filter(u=>_usInProg(u,prog));
+  const units=unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id);
   // Pre-compute status per module from actual assessment data. Legacy programmes
   // (e.g. CCI) can have more than 4 modules, so derive the module list from the
   // unit standards actually loaded instead of hardcoding 1-4 — otherwise module 5+
@@ -6969,7 +6890,7 @@ function buildUnitsTable(prog){
   // Memoisation — key: saqa_id + module statuses + per-unit content (id/title/level/credits/mod)
   // so edits to an *existing* unit standard (same count) also invalidate the cache.
   const _unitsSig=units.map(u=>`${u.id}:${u.title}:${u.level}:${u.credits}:${u.mod}`).join(',');
-  const _butKey=`${thVars()}|${prog.saqa_id}|${modNums.map(m=>modStatus[m]).join(',')}|${_unitsSig}|${JSON.stringify(narratives._usStatus||{})}|${JSON.stringify(Object.entries(narratives._eisa||{}).filter(([k])=>k.endsWith('_units')))}`;
+  const _butKey=`${thVars()}|${prog.saqa_id}|${modNums.map(m=>modStatus[m]).join(',')}|${_unitsSig}`;
   if(buildUnitsTable._c?.k===_butKey)return buildUnitsTable._c.h;
   if(!units.length){
     const _h=`<div style="padding:20px;text-align:center;color:var(--muted);font-size:9pt;font-style:italic">
@@ -6987,11 +6908,14 @@ function buildUnitsTable(prog){
       lastMod=u.mod;
       modHeader=`<tr><td colspan="5" style="background:${modColors[(u.mod-1)%modColors.length]};color:#fff;font-weight:700;font-size:7.5pt;letter-spacing:.12em;text-transform:uppercase;padding:7px 11px">Module ${u.mod}</td></tr>`;
     }
-    const auto=_unitAutoStatus(u,modStatus[u.mod]||'nyt',prog);
-    const ovr=(narratives._usStatus||{})[u.id];
-    const st=ovr&&US_STATUS[ovr]?ovr:auto;
-    const opts=`<option value="">Auto (${US_STATUS[auto][0]})</option>`+Object.keys(US_STATUS).map(k=>`<option value="${k}" ${ovr===k?'selected':''}>${US_STATUS[k][0]}</option>`).join('');
-    const status=`<span class="unit-status ${US_STATUS[st][1]}">${US_STATUS[st][0]}</span><select class="us-ovr no-print" data-us="${esc(u.id)}" data-auto="${auto}" onchange="setUnitStatus(this)" title="Change this unit standard's status">${opts}</select><span class="us-ovr-tag no-print">${ovr&&US_STATUS[ovr]?'Set by PM':''}</span>`;
+    const st=modStatus[u.mod]||'nyt';
+    const status=st==='trained'
+      ?`<span class="unit-status unit-complete">Trained</span>`
+      :st==='completed'
+      ?`<span class="unit-status unit-complete">Completed</span>`
+      :st==='progress'
+      ?`<span class="unit-status unit-pending">In Progress</span>`
+      :`<span class="unit-status unit-nyt">Not Yet Trained</span>`;
     return modHeader+`<tr><td style="font-family:var(--mono);font-size:8pt">${esc(u.id)}</td><td>${esc(u.title)}</td><td style="text-align:center">${u.level}</td><td style="text-align:center">${u.credits}</td><td style="text-align:center">${status}</td></tr>`;
   }).join('');
   const _tableH=`<table class="data-table">
@@ -7200,34 +7124,6 @@ function toggleSurvey(el){
 
 function eisaChanged(el){autoSave();}
 function updateExamDisplay(el){autoSave();}
-
-// ── Per-report contact ──
-// The client's contact is shared by every programme of that client (e.g. the
-// merged Momentum client has a different manager per group). A report can hold
-// its own contact in the draft (contact_person / contact_number); carry-over
-// copies it to the next month. Empty = use the client's contact.
-function _reportContact(client){
-  const own=(narratives.contact_person||'').trim();
-  if(own)return{person:own,number:(narratives.contact_number||'').trim(),own:true};
-  return{person:client&&client.contact_person||'',number:client&&client.contact_number||'',own:false};
-}
-function editReportContact(){
-  if(!activeProgramme)return;
-  if(IS_ADMIN){toast('Only the PM can change the contact on this report.','info',3000);return;}
-  const pages=document.getElementById('report-pages');
-  if(pages&&pages.classList.contains('locked')){toast('This report is locked. The contact can only be changed while the report is open for editing.','warn',3500);return;}
-  const cur=_reportContact(activeClient);
-  const name=prompt('Contact person for THIS report only (other programmes of this client are not changed).\nLeave empty to use the client\'s contact.',cur.person);
-  if(name===null)return;
-  let num='';
-  if(name.trim()){const n=prompt('Contact number for '+name.trim()+':',cur.own?cur.number:'');if(n===null)return;num=n.trim();}
-  narratives.contact_person=name.trim();
-  narratives.contact_number=name.trim()?num:'';
-  autoSave();
-  toast(name.trim()?'Contact saved for this report only':'This report now uses the client\'s contact','info',2500);
-  _lastGenKey=null;
-  generateReport(true);
-}
 
 // "No classes held this month" — see buildAttendanceRegisterPage note.
 function setNoClasses(checked){
@@ -8560,13 +8456,11 @@ function syncResult(sel){
   }
   if(printSpan&&printSpan.classList.contains('result-print')){
     const v=sel.value;
-    printSpan.className='result-print badge '+(_eisaBadge(v));
-    printSpan.textContent=_resultText(v,sel.dataset.eisa);
-    const pk=sel.parentElement&&sel.parentElement.querySelector('.unit-pick');
-    if(pk)pk.style.display=isEisaOutstanding(v)?'block':'none';
+    printSpan.className='result-print badge '+(v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na');
+    printSpan.textContent=v||'—';
   }else if(printSpan&&printSpan.classList.contains('exam-print')){
     const v=sel.value;
-    const bc=_eisaBadge(v);
+    const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
     
     
     printSpan.className='exam-print badge '+(v?bc:'badge-na');
@@ -8596,7 +8490,7 @@ function syncExamPct(inp){
     if(printSpan){
       const v=sel.value;
       const p=inp.value;
-      const bc=_eisaBadge(v);
+      const bc=v==='C'?'badge-c':isEisaOutstanding(v)?'badge-nyc':'badge-na';
       printSpan.className='result-print badge '+(v?bc:'badge-na');
       printSpan.textContent=v||'—';
     }
@@ -12220,9 +12114,8 @@ async function renderDashboard(){
       // discard them from the in-memory arrays even though nothing failed.
       const localOnlyClients=clients.filter(x=>isTempId(x.id));
       const localOnlyProgrammes=programmes.filter(x=>isTempId(x.id));
-      const _s=await _pmScope(c,p);
-      clients=[..._s.c,...localOnlyClients];
-      programmes=[..._s.p,...localOnlyProgrammes];
+      clients=[...c,...localOnlyClients];
+      programmes=[...p,...localOnlyProgrammes];
       populateClients();
       saveSnapshot({clients,programmes,assessors,learners,enrolments,attendance,eisa});
     }catch(e){console.warn('Dashboard client/programme refresh failed:',e.message);}
@@ -12694,8 +12587,6 @@ function dashJumpToClient(clientId){
   el.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function dashGoTo(clientId,progId,month){
-  // Clients get merged/renamed in the shared platform: trust the programme's current client.
-  {const _pg=progId&&programmes.find(p=>p.id===Number(progId));if(_pg&&_pg.client_id&&clients.find(c=>c.id===_pg.client_id))clientId=_pg.client_id;}
   // Navigate to the client + programme (+ optional month) selection and generate
   hideDashboard();
   const selC=document.getElementById('sel-client');
@@ -13385,7 +13276,7 @@ async function openHistoryPanel(){
     if(IS_ADMIN){
       _historyRows=rows.map(r=>({
         ...r,
-        client_missing:r.client_id&&!clients.find(c=>c.id===r.client_id)&&!(r.programme_id&&programmes.find(p=>p.id===r.programme_id&&clients.find(c=>c.id===p.client_id))),
+        client_missing:r.client_id&&!clients.find(c=>c.id===r.client_id),
         programme_missing:r.programme_id&&!programmes.find(p=>p.id===r.programme_id),
       }));
     }
@@ -13625,8 +13516,6 @@ async function adminLoadReport(reportRecord){
   }
 
   // Graceful degraded display — show warning but don't block
-  // Old reports may point at a client that was merged away; use the programme's current client.
-  if(prog){const _cur=clients.find(c=>c.id===prog.client_id&&!c.deleted_at);if(_cur)client=_cur;}
   if(!client||!prog){
     const missingClient=!client;
     const missingProg=!prog;
@@ -13696,8 +13585,6 @@ async function pmLoadReport(reportRecord){
   }
 
   // Graceful degraded display — show warning but don't block entirely
-  // Old reports may point at a client that was merged away; use the programme's current client.
-  if(prog){const _cur=clients.find(c=>c.id===prog.client_id&&!c.deleted_at);if(_cur)client=_cur;}
   if(!client||!prog){
     const missingClient=!client;
     const missingProg=!prog;
@@ -14026,7 +13913,7 @@ async function _ghostRestore(record){
         sb('clients',`select=*&tenant_id=eq.${TENANT_DB_ID}&deleted_at=is.null&order=client_name`),
         sb('programmes',`select=*&tenant_id=eq.${TENANT_DB_ID}&deleted_at=is.null&order=programme_name`),
       ]);
-      {const _s=await _pmScope(c,p);clients=_s.c;programmes=_s.p;}
+      clients=c;programmes=p;
       populateClients();
       _historyFetchedAt=0; // bust history cache
       document.getElementById('ghost-cleanup-banner')?.remove();
@@ -14215,28 +14102,6 @@ async function softDeleteProgramme(programmeId){
   programmes=programmes.filter(p=>p.id!==programmeId);
 }
 
-
-// PMs see only the clients/programmes they have started a report for (Stavros, 25 Nov 2026).
-// The shared programme list holds every ApexOne programme; admins still see all of it.
-// A programme the PM created in the last 2 days stays visible so they can start its first report.
-async function _pmScope(c,p){
-  if(IS_ADMIN)return{c,p};
-  const me=((typeof _authUser!=='undefined'&&_authUser?.email)||'').toLowerCase();
-  if(!me||!TENANT_DB_ID)return{c,p};
-  try{
-    const [d,r]=await Promise.all([
-      sb('drafts',`select=programme_id&tenant_id=eq.${TENANT_DB_ID}&pm_email=eq.${encodeURIComponent(me)}&limit=5000`),
-      sb('reports',`select=programme_id&tenant_id=eq.${TENANT_DB_ID}&submitted_by_email=eq.${encodeURIComponent(me)}&limit=5000`)
-    ]);
-    const ids=new Set([...(d||[]),...(r||[])].map(x=>Number(x.programme_id)));
-    const tmp=id=>typeof id==='number'&&id>1e12;
-    const fresh=x=>(x.owner_email||'').toLowerCase()===me&&x.created_at&&(Date.now()-new Date(x.created_at).getTime())<2*864e5;
-    const p2=p.filter(x=>ids.has(Number(x.id))||tmp(x.id)||fresh(x));
-    const cids=new Set(p2.map(x=>x.client_id));
-    const c2=c.filter(x=>cids.has(x.id)||tmp(x.id)||fresh(x));
-    return{c:c2,p:p2};
-  }catch(e){console.warn('PM scope failed, showing all:',e?.message||e);return{c,p};}
-}
 // sbDelete helper (if not already present)
 async function sbDelete(table,id){
   const r=await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`,{
@@ -14737,7 +14602,7 @@ function _clearLoginBtnWait(){
 // invisible check hasn't finished, expired or errored, Sign in waits for it
 // (retrying the widget) and then continues automatically.
 let _tsWaiters=[],_tsErrCount=0;
-function _onTurnstileOk(token){clearTimeout(_tsStallTimer);_tsStallCount=0;_turnstileToken=token;_tsErrCount=0;_clearLoginBtnWait();const w=_tsWaiters;_tsWaiters=[];w.forEach(f=>f(token));}
+function _onTurnstileOk(token){_turnstileToken=token;_tsErrCount=0;_clearLoginBtnWait();const w=_tsWaiters;_tsWaiters=[];w.forEach(f=>f(token));}
 function _onTurnstileErr(){_turnstileToken='';_tsErrCount++;if(_tsErrCount<=3)setTimeout(_resetLoginTurnstile,1500);return true;}
 function _onTurnstileExpired(){_turnstileToken='';_resetLoginTurnstile();}
 function _resetLoginTurnstile(){
@@ -14768,35 +14633,6 @@ function _onResetTurnstileExpired(){_resetTurnstileToken='';}
 let _tsLibReady=false;
 let _loginWidgetId=null;
 let _resetWidgetId=null;
-// Stall watchdog: Cloudflare can hang on "Verifying" without firing any
-// callback (seen 8 Dec 2026). If no token after 9s, reset the check (twice);
-// after that, show the visible Cloudflare box so the user can complete it.
-let _tsStallTimer=null,_tsStallCount=0;
-function _armTsWatchdog(){
-  clearTimeout(_tsStallTimer);
-  _tsStallTimer=setTimeout(()=>{
-    if(_turnstileToken)return;
-    _tsStallCount++;
-    if(_tsStallCount<=2){_resetLoginTurnstile();_armTsWatchdog();}
-    else _showTurnstileBox();
-  },9000);
-}
-function _showTurnstileBox(){
-  try{
-    if(!window.turnstile)return;
-    const el=document.getElementById('login-turnstile');if(!el)return;
-    if(_loginWidgetId!==null){window.turnstile.remove(_loginWidgetId);_loginWidgetId=null;}
-    _loginWidgetId=window.turnstile.render(el,{
-      sitekey:el.getAttribute('data-sitekey'),
-      appearance:'always',
-      callback:_onTurnstileOk,
-      'error-callback':_onTurnstileErr,
-      'expired-callback':_onTurnstileExpired,
-      'timeout-callback':_onTurnstileExpired,
-      'unsupported-callback':_onTurnstileErr
-    });
-  }catch(e){console.warn('turnstile box:',e.message);}
-}
 function _onTurnstileLibReady(){
   _tsLibReady=true;
   _renderTurnstileWidgets();
@@ -14810,11 +14646,8 @@ function _renderTurnstileWidgets(){
       appearance:'interaction-only',
       callback:_onTurnstileOk,
       'error-callback':_onTurnstileErr,
-      'expired-callback':_onTurnstileExpired,
-      'timeout-callback':_onTurnstileExpired,
-      'unsupported-callback':_onTurnstileErr
+      'expired-callback':_onTurnstileExpired
     });
-    _armTsWatchdog();
   }
   const resetEl=document.getElementById('reset-turnstile');
   if(resetEl&&_resetWidgetId===null){
@@ -14838,11 +14671,10 @@ async function _authSignIn(){
   if(!_turnstileToken){
     btn.disabled=true;btn.textContent='Verifying…';
     if(!window.turnstile||_loginWidgetId===null)_renderTurnstileWidgets();else if(_tsErrCount>3){_tsErrCount=0;_resetLoginTurnstile();}
-    if(_tsStallCount>2)_showTurnstileBox();
-    await _waitForTurnstile(30000);
+    await _waitForTurnstile(25000);
     if(!_turnstileToken){
       btn.disabled=false;btn.textContent='Sign in';
-      _showLoginErr('The security check could not finish. If a Cloudflare box shows above Sign in, complete it and click Sign in again. Otherwise refresh the page (Ctrl+F5) and try again. If it keeps happening, try another browser or switch off ad/script blockers for this site.');
+      _showLoginErr('The security check could not finish. Please refresh the page (Ctrl+F5) and try again. If it keeps happening, try another browser or switch off ad/script blockers for this site.');
       return;
     }
   }
@@ -15350,7 +15182,7 @@ async function _loadMoreHistory(){
     if(IS_ADMIN){
       const flagged=next.map(r=>({
         ...r,
-        client_missing:r.client_id&&!clients.find(c=>c.id===r.client_id)&&!(r.programme_id&&programmes.find(p=>p.id===r.programme_id&&clients.find(c=>c.id===p.client_id))),
+        client_missing:r.client_id&&!clients.find(c=>c.id===r.client_id),
         programme_missing:r.programme_id&&!programmes.find(p=>p.id===r.programme_id),
       }));
       _historyRows=[..._historyRows,...flagged];
@@ -15664,7 +15496,6 @@ document.addEventListener('click', function(e){
   const target = card.dataset.edit;
   if(target === 'client') openModal('client','edit');
   else if(target === 'programme') openModal('programme','edit');
-  else if(target === 'rcontact') editReportContact();
 });
 
 // ── Boot ──
@@ -16245,7 +16076,7 @@ function _renderLRC(){
   // ── Legacy: Formative/Summative/Logbook — tracked once per module, not per
   // unit standard. The unit standards themselves are listed separately below
   // as a read-only reference (POE/audit purposes only). ──
-  const usUnits=lrcIsLegacy?unitStandards.filter(u=>_usInProg(u,prog)):[];
+  const usUnits=lrcIsLegacy?unitStandards.filter(u=>!u.saqa_id||u.saqa_id===prog.saqa_id):[];
   const usCreditsByMod={};
   usUnits.forEach(u=>{const m=u.mod||1;usCreditsByMod[m]=(usCreditsByMod[m]||0)+(+u.credits||0);});
   const usModNums=Object.keys(usCreditsByMod).map(Number).sort((a,b)=>a-b);
@@ -16696,7 +16527,7 @@ let _usPasteUndoStacks={}; // modNum -> [{affected:[{key,prev}],count}]
 
 function openUsResultsPaste(modNum){
   if(!activeProgramme){toast('Load a report first','warn');return;}
-  const units=unitStandards.filter(u=>_usInProg(u,activeProgramme)&&(u.mod||1)===modNum)
+  const units=unitStandards.filter(u=>(!u.saqa_id||u.saqa_id===activeProgramme.saqa_id)&&(u.mod||1)===modNum)
     .sort((a,b)=>String(a.id).localeCompare(String(b.id)));
   if(!units.length){toast('No unit standards registered for this module','warn');return;}
   _usPasteModNum=modNum;
@@ -16962,8 +16793,8 @@ function parseEisaPaste(){
   const idCounts={};
   dataLines.forEach(cols=>{const id=(cols[0]||'').trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
 
-  const VALID_RESULT=['C','NYC','NS','RW','SUB','N/A',''];
-  const normResult=v=>{const u=(v||'').toUpperCase().trim();if(u==='COMPETENT'||u==='C')return'C';if(u==='NYC'||u==='NOT YET COMPETENT')return'NYC';if(u==='NS'||u==='NON-SUBMISSION'||u==='NON SUBMISSION')return'NS';if(u==='RW'||u==='REMEDIATION')return'RW';if(u==='SUB'||u==='SUBMITTED')return'SUB';if(u==='N/A'||u==='NA')return'N/A';return'';}
+  const VALID_RESULT=['C','NYC','NS','RW','N/A',''];
+  const normResult=v=>{const u=(v||'').toUpperCase().trim();if(u==='COMPETENT'||u==='C')return'C';if(u==='NYC'||u==='NOT YET COMPETENT')return'NYC';if(u==='NS'||u==='NON-SUBMISSION'||u==='NON SUBMISSION')return'NS';if(u==='RW'||u==='REMEDIATION')return'RW';if(u==='N/A'||u==='NA')return'N/A';return'';}
   const normPct=v=>{const s=(v||'').replace('%','').trim();return s===''?'':s;}
 
   _eisaPasteRows=[];
