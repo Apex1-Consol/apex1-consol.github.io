@@ -2,9 +2,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { handbookFor, handbookDirect } from "./handbook.ts";
 
-// Ava: the ApexOne assistant. Signed-in users only (checked below). Free Gemini tier, so no
-// personal data: the browser sends programme numbers, counts and flag labels,
-// and ID numbers, emails and phone numbers are stripped again below.
+// Ava: the ApexOne assistant. Signed-in users only (checked below). Claude (paid API) when
+// ANTHROPIC_API_KEY is set, else the old Gemini free tier (rollback only, no fallback per call:
+// Ava handles staff-written text). Still no personal data: the browser sends programme numbers,
+// counts and flag labels, and ID numbers, emails and phone numbers are stripped again below.
 // Shares the ai_usage daily caps with ai-generate (200 total, 60 for ava).
 // "How ApexOne works" knowledge lives in handbook.ts (repo: supabase/functions/ava/).
 class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -54,17 +55,52 @@ async function callGemini(prompt: string, systemInstruction: string, opts: { max
   }
   throw Error("Gemini API failed after retries");
 }
-async function checkAndLogUsage(userId: string, chars: number): Promise<string | null> {
+// Haiku for short answers and step lists; Sonnet for the management brief and attention list.
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+const CLAUDE_MODELS = {
+  haiku: { id: "claude-haiku-5-5", effort: "low", usd_in: 0.10, usd_out: 0.50, usd_cache_read: 0.01, usd_cache_write: 0.125 },
+  sonnet: { id: "claude-sonnet-5-5", effort: "medium", usd_in: 2.00, usd_out: 10.00, usd_cache_read: 0.10, usd_cache_write: 2.50 },
+} as const;
+const MODE_MODEL: Record<string, keyof typeof CLAUDE_MODELS> = { brief: "sonnet", attention: "sonnet" };
+type AiInfo = { provider: string; model: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; est_usd: number };
+async function callClaude(prompt: string, system: string, mode: string, maxTokens: number): Promise<{ text: string; ai: AiInfo }> {
+  const m = CLAUDE_MODELS[MODE_MODEL[mode] || "haiku"];
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": ANTHROPIC_API_KEY!, "anthropic-version": "2026-10-21" },
+      // max_tokens covers thinking and text on these models, so leave room for thinking.
+      body: JSON.stringify({ model: m.id, max_tokens: maxTokens + 6000, output_config: { effort: m.effort },
+        system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: prompt }] }),
+    });
+    if (res.status === 429 || res.status === 529 || res.status >= 500) {
+      if (attempt < 3) { await new Promise((r) => setTimeout(r, 600 * 2 ** (attempt - 1))); continue; }
+      throw new HttpError(503, "Ava is busy right now. Please try again in a minute.");
+    }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error(`Claude API ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
+    const u = body.usage || {};
+    const ai: AiInfo = { provider: "claude", model: m.id, input_tokens: u.input_tokens || 0, output_tokens: u.output_tokens || 0,
+      cache_read_tokens: u.cache_read_input_tokens || 0, cache_write_tokens: u.cache_creation_input_tokens || 0, est_usd: 0 };
+    ai.est_usd = Math.round((ai.input_tokens * m.usd_in + ai.output_tokens * m.usd_out + ai.cache_read_tokens * m.usd_cache_read + ai.cache_write_tokens * m.usd_cache_write)) / 1e6;
+    // Responses can start with thinking blocks: read the text blocks only.
+    const text = (body.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text || "").join("").trim();
+    if (!text) throw Error(`Claude returned no text (stop_reason ${body.stop_reason})`);
+    return { text, ai };
+  }
+  throw Error("Claude API failed after retries");
+}
+async function checkAndLogUsage(userId: string, chars: number): Promise<string | number | null> {
   const sast = new Date(Date.now() + 2 * 3600000);
   const since = new Date(Date.UTC(sast.getUTCFullYear(), sast.getUTCMonth(), sast.getUTCDate()) - 2 * 3600000).toISOString();
   const { data, error } = await supabase.from("ai_usage").select("type").eq("user_id", userId).gte("created_at", since);
   if (!error) {
     const rows = data || [];
     if (rows.length >= 200) return "Daily AI limit reached (200 requests). It resets at midnight.";
-    if (rows.filter((r: any) => r.type === "ava").length >= 60) return "You've asked Ava 60 questions today (free-tier limit). It resets at midnight.";
+    if (rows.filter((r: any) => r.type === "ava").length >= 60) return "You've asked Ava 60 questions today (daily limit). It resets at midnight.";
   }
-  await supabase.from("ai_usage").insert({ user_id: userId, type: "ava", input_chars: chars });
-  return null;
+  const { data: row } = await supabase.from("ai_usage").insert({ user_id: userId, type: "ava", input_chars: chars }).select("id").single();
+  return row?.id ?? null;
 }
 
 const AVA_GUIDE = `You are Ava, the built-in assistant of ApexOne, ApexU's training delivery and compliance system.
@@ -86,6 +122,7 @@ const AVA_MODES: Record<string, string> = {
   attention: "List what needs this user's attention, most urgent first: group by action, name the programmes (#number) and the page to fix it on. Maximum 7 bullets, then one line on what can wait.",
   brief: "Write a short management brief: 3-5 headline numbers, then the top 5 risks with programmes and pages, then 3 recommended next steps. Under 250 words.",
   page: "Explain the current page: what it is for, what each main part means, and the 3 most common things to do on it. Do not quote data.",
+  fill: "Break the user's task into steps.",
   draft: "Draft a short, polite follow-up message (email body) to the responsible person about the most urgent items in the context. Start with 'Hi [Name],' and leave [Name] as a placeholder. List the programmes (#number) and what is needed, and end with a request to update ApexOne.",
 };
 function avaClean(v: unknown, max: number): string {
@@ -94,18 +131,29 @@ function avaClean(v: unknown, max: number): string {
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email removed]")
     .replace(/(?:\+27|\b0)[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/g, "[phone removed]");
 }
+// Flow's "fill": a short step list only. No handbook or page guide, so it is fast and cheap.
+const FILL_SYSTEM = `You plan work for staff at ApexU, a South African skills development provider (QCTO occupational and legacy SETA programmes, learners, FAM practitioners, moderation, QA, monthly client reports).
+Break the task into 3 to 8 short, practical steps. One step per line, each starting with a verb, under 15 words. No numbering, bullets, headings or extra text.
+Keep tokens such as [P1], [email], [phone] and [number] exactly as written. Do not invent names, dates or programme numbers that are not in the task.`;
 async function generateAva(body: any) {
   const mode = AVA_MODES[body.mode] ? body.mode : "ask";
-  const question = avaClean(body.question, 800).trim();
+  const question = avaClean(body.question, mode === "fill" ? 1600 : 800).trim();
   if (!question) throw new HttpError(400, "question required");
+  if (mode === "fill") {
+    if (!ANTHROPIC_API_KEY) return { answer: (await callGemini(question, FILL_SYSTEM, { maxTokens: 400 })).trim(), unverified: [] as string[], ai: null };
+    const { text, ai } = await callClaude(question, FILL_SYSTEM, mode, 400);
+    return { answer: text, unverified: [] as string[], ai };
+  }
   const facts = avaClean(body.facts, 9000);
   const hist = (Array.isArray(body.history) ? body.history : []).slice(-6)
     .map((m: any) => `${m?.r === "a" ? "Ava" : "User"}: ${avaClean(m?.t, 1200)}`).join("\n");
   const system = QCTO_SYSTEM_CONTEXT + "\n\n" + AVA_GUIDE + "\n\nTASK: " + AVA_MODES[mode] + `\nToday's date is ${todaySAST()} (South African time). Never invent dates that are not in the data.`;
   const hb = handbookFor(question, String(body.page || ""));
   const prompt = `APEXONE HANDBOOK:\n${hb}\n\nApexOne context (what this user can see right now):\n${facts || "(none)"}\n\n${hist ? `Conversation so far:\n${hist}\n\n` : ""}User: ${question}`;
-  const answer = (await callGemini(prompt, system, { maxTokens: 1400 })).trim();
-  return { answer, unverified: checkNumbers(answer, prompt + "\n" + system) };
+  let answer: string, ai: AiInfo | null = null;
+  if (ANTHROPIC_API_KEY) ({ text: answer, ai } = await callClaude(prompt, system, mode, 1400));
+  else answer = (await callGemini(prompt, system, { maxTokens: 1400 })).trim();
+  return { answer, unverified: checkNumbers(answer, prompt + "\n" + system), ai };
 }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -122,8 +170,10 @@ Deno.serve(async (req: Request) => {
     const direct = (!body.mode || body.mode === "ask") ? handbookDirect(avaClean(body.question, 800)) : null;
     if (direct) return j({ ok: true, type: "ava", answer: direct, handbook: true });
     const cap = await checkAndLogUsage(user.id, String(body.facts || "").length + String(body.question || "").length);
-    if (cap) return j({ ok: false, error: cap }, 429);
-    const { answer, unverified } = await generateAva(body);
+    if (typeof cap === "string") return j({ ok: false, error: cap }, 429);
+    const { answer, unverified, ai } = await generateAva(body);
+    // Model, tokens and estimated cost on this request's ai_usage row (details.ai), as in ai-generate.
+    if (ai && cap) { const { error } = await supabase.from("ai_usage").update({ details: { ai, mode: String(body.mode || "ask").slice(0, 20) } }).eq("id", cap); if (error) console.error("ai_usage cost update failed:", error.message); }
     return j({ ok: true, type: "ava", answer, ...(unverified.length ? { fact_check: { unverified_numbers: unverified } } : {}) });
   } catch (err) {
     console.error("ava error:", err);
