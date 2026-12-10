@@ -97,9 +97,9 @@ const ok = (c, m) => { if (!c) throw Error(m); };
     f.dispatchEvent(new w.Event('submit', { cancelable: true })); await tick();
     ok(/Invalid login/.test(f.textContent), 'no error shown');
   });
-  await t('preview refuses to run against the live project', async () => {
-    const { err } = await boot(null, { cfg: { url: 'https://nducwhlmudksgxggjrbo.supabase.co', key: 'x', liveRef: 'nducwhlmudksgxggjrbo' } });
-    ok(err && /never point at the live project/.test(err.message), 'no guard');
+  await t('preview boots against the live project (it is the live app now)', async () => {
+    const { err, d } = await boot(null, { cfg: { url: 'https://nducwhlmudksgxggjrbo.supabase.co', key: 'x', liveRef: 'nducwhlmudksgxggjrbo' } });
+    ok(!err && !d.getElementById('view-login').hidden, err ? err.message : 'login not shown');
   });
   await t('account without preview tenant is signed out', async () => {
     const { log } = await boot(sess('admin', null)); await tick(); ok(log.some(x => x.signOut), 'not signed out');
@@ -417,9 +417,9 @@ const ok = (c, m) => { if (!c) throw Error(m); };
     const a = await boot(sess('admin')); await tick(); await tick();
     a.w.famMode('table'); a.w.famDD('fRole', 'Assessor'); a.w.famFilter('expired');
     const saved = a.w.localStorage.getItem('famFilters.v1'), j = JSON.parse(saved);
-    ok(j.view === 'table' && j.fRole === 'Assessor' && j.filter === 'expired' && !('q' in j), saved);
+    ok(j.view === 'table' && j.hideTest === true && !('fRole' in j) && !('filter' in j) && !('q' in j), saved);
     const b = await boot(sess('admin'), { ls: { 'famFilters.v1': saved } }); await tick(); await tick();
-    ok(b.d.getElementById('famdd-role').value === 'Assessor' && b.d.querySelector('#famkpis .famk.on') && /match/.test(b.d.getElementById('famcount').textContent), 'not restored');
+    ok(b.d.getElementById('famdd-role').value === '' && !b.d.querySelector('#famkpis .famk.on'), 'filters should reset on a new visit');
     const c = await boot(sess('admin'), { ls: { 'famFilters.v1': '{bad' } }); await tick(); await tick();
     ok(!c.err && c.d.getElementById('famrows').children.length, 'bad JSON should be ignored');
   });
@@ -456,19 +456,19 @@ const ok = (c, m) => { if (!c) throw Error(m); };
     ok(log.some(x => x.table === 'audit_log' && x.val.action === 'SCOPE_IMPORT_COMMIT'), 'no audit row');
     w.famScope(11); const f = d.getElementById('famform'); ok(f.elements.qid.options.length === 1 && f.elements.qid.value === 'q-118699', 'already-linked not excluded');
   });
-  await t('FAM Today panel opens from side-panel button; Calendar: cover, risks and renewals render', async () => {
+  await t('FAM Today panel opens from side-panel button; Calendar: free, risks and renewals render', async () => {
     const { w, d } = await boot(sess('admin')); await tick(); await tick();
     w.location.hash = '#fam'; await tick(); await tick();
-    w.toggleRP(); await tick(); const td = d.getElementById('famtoday'); ok(td && /Today/.test(td.textContent) && /At risk allocations/.test(td.textContent), td ? td.textContent.slice(0, 300) : 'no Today panel');
+    w.toggleRP(); await tick(); const td = d.getElementById('famtoday'); ok(td && /Today/.test(td.textContent) && /Needs action/.test(td.textContent) && /Expired or expiring in 30 days/.test(td.textContent), td ? td.textContent.slice(0, 300) : 'no Today panel');
     ok(d.querySelectorAll('#famtoday .tdchip').length >= 4, 'no chips'); w.TDf('over'); ok(d.querySelector('#famtoday .tdchip.on'), 'chip filter'); w.TDf('over');
     d.querySelector('#famtoday button[onclick^="TDadd"]').click(); ok(d.querySelector('#famtoday form select[name=aid]'), 'no add form');
-    w.toggleRP(); await tick(); ok(!d.getElementById('famtoday'), 'Today did not close');
+    w.toggleRP(); await tick(); ok(d.getElementById('rpanel').hidden, 'Today did not close');
     w.location.hash = '#fam/calendar'; await tick(); await tick();
-    ok(w.location.hash === '#fam/calendar' && d.getElementById('heading').textContent === 'FAM Calendar', w.location.hash);
+    ok(/#fam\/calendar$/.test(w.location.hash) && d.getElementById('heading').textContent === 'FAM Calendar', w.location.hash);
     w.famCal('qual', 'q-101869'); const t = d.getElementById('famprof').textContent;
-    w.famCal('tab', 'cover'); const t2 = d.getElementById('famprof').textContent; ok(/Who can cover/.test(t) && /In scope/.test(t2) && /Renewals/.test(t) && /At risk/.test(t), t.slice(0, 300));
-    w.famCal('tab', 'risk'); const fb = d.querySelector('#famprof button[onclick^="famCal(\'cf\'"]');
-    ok(fb, 'no at-risk row in fixture'); if (fb) { fb.click(); ok(/Cover for /.test(d.getElementById('famprof').textContent), 'Find cover did not open'); w.famCal('cf', ''); }
+    w.famCal('tab', 'free'); const t2 = d.getElementById('famprof').textContent; ok(/Free and registered/.test(t2) && /Renewals/.test(t) && /At risk/.test(t), t2.replace(/\s+/g, ' ').slice(-300));
+    // The per-row "Find cover" button was removed from the calendar; the At risk tab still lists at-risk allocations.
+    w.famCal('tab', 'risk'); ok(/At-risk allocations/.test(d.getElementById('famprof').textContent), 'At risk tab did not render');
   });
   await t('FAM renewals: Send link, review queue, approve updates the registration', async () => {
     const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), keep = { a: DATA.assessors, r: DATA.fam_seta_registrations, n: DATA.fam_renewals };
