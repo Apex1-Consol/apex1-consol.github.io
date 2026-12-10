@@ -61,7 +61,7 @@ const CLAUDE_MODELS = {
   haiku: { id: "claude-haiku-5-5", effort: "low", usd_in: 0.10, usd_out: 0.50, usd_cache_read: 0.01, usd_cache_write: 0.125 },
   sonnet: { id: "claude-sonnet-5-5", effort: "medium", usd_in: 2.00, usd_out: 10.00, usd_cache_read: 0.10, usd_cache_write: 2.50 },
 } as const;
-const CREDITS_MSG = "AI paused: Claude credits need topping up. Please ask an admin to add funds.";
+const CREDITS_MSG = "AI is temporarily unavailable. Carry on as normal; it will be back soon.";
 const MODE_MODEL: Record<string, keyof typeof CLAUDE_MODELS> = { brief: "sonnet", attention: "sonnet" };
 type AiInfo = { provider: string; model: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; est_usd: number };
 async function callClaude(prompt: string, system: string, mode: string, maxTokens: number): Promise<{ text: string; ai: AiInfo }> {
