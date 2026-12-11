@@ -180,20 +180,13 @@
     return n ? `<span class="navcnt ${red ? 'r' : 'a'}" aria-label="${n} hand-over packs in progress${red ? ', some start within 30 days' : ''}">${n}</span>` : ''; }; g.__ho = 1; if (f) { g.__flow = f.__flow; g.__intk = f.__intk; } window.apxNavDot = g; };
   const nav = () => { try { wrapDot(); renderNav(curNav); } catch (_) {} };
   let tries = 0; const boot = setInterval(async () => { if ((D().progs || []).length || ++tries > 60) { clearInterval(boot); run(); await load(); nav(); } }, 1000);
-  // Menu in lifecycle order + a Hand-over page (/next/ only)
+  // Hand-over page (/next/ only); menu order lives in NAV (index.html)
   try {
     const main = document.getElementById('view-signoff');
     if (main && !document.getElementById('view-handovers')) { const m = document.createElement('main'); m.id = 'view-handovers'; m.hidden = true;
       m.innerHTML = '<p class="sub" style="margin:0 0 12px">Every programme between initiation and go-live. Initiator prepares and signs, Compliance verifies, Head of Ops signs, then the PM accepts. Click a programme to open its pack.</p>';
       main.after(m); }
     ROUTES.handovers = ['Hand-over', 'Set-up']; PARENT.handover = 'handovers'; ROUTES.handover[1] = 'Set-up';
-    const G = n => (NAV.find(g => g[0] === n) || [])[1], pick = (g, rs) => { const all = G(g); if (!all) return; const by = new Map(all.map(x => [x[1], x]));
-      const out = rs.map(r => by.get(r) || (r === 'handovers' ? ['Hand-over', 'handovers'] : null)).filter(Boolean); all.forEach(x => { if (!rs.includes(x[1])) out.push(x); }); all.length = 0; all.push(...out); };
-    const prog = G('Set-up') && G('Set-up').find(x => x[1] === 'programmes');
-    if (prog) { G('Set-up').splice(G('Set-up').indexOf(prog), 1); const d = G('Delivery'); if (d && !d.some(x => x[1] === 'programmes')) d.unshift(prog); }
-    pick('Set-up', ['clients', 'accred', 'fam', 'pi', 'handovers']);
-    pick('Learners', ['intake', 'enrolments', 'learners', 'dq']);
-    if (ROUTES.programmes) ROUTES.programmes[1] = 'Delivery';
     if (typeof renderNav === 'function') renderNav(typeof curNav !== 'undefined' ? curNav : null);
     if (cur() === 'handovers') window.route();
   } catch (e) { console.warn('lifecycle nav', e); }
