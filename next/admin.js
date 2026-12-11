@@ -165,7 +165,12 @@
       ${L('Qualification / programme name *', `<input name="qual" required style="${st}">`)}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">${L('Qualification code', `<input name="code" style="${st}">`)}${L('NQF', `<input name="nqf" style="${st}">`)}${L('Type', `<select name="ptype" style="${st}"><option value="occupational">Occupational</option><option value="legacy">Legacy</option></select>`)}
       ${L('Start date', `<input type="date" name="start" style="${st}">`)}${L('Proposal date', `<input type="date" name="pdate" style="${st}">`)}${L('Project manager', `<select name="pm" style="${st}"><option value="">To assign</option>${(PMS || []).filter(n => n !== 'Unassigned').map(n => `<option>${esc(n)}</option>`).join('')}</select>`)}</div>
-      ${L('Notes (facilitator, moderator, group size…)', `<textarea name="note" rows="2" style="${st}"></textarea>`)}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">${L('Employed learners', `<input type="number" min="0" name="emp" style="${st}">`)}${L('Unemployed learners', `<input type="number" min="0" name="unemp" style="${st}">`)}${L('Delivery mode', `<select name="mode" style="${st}"><option value="">Not known yet</option><option>Face to Face</option><option>Online</option><option>Blended</option></select>`)}
+      ${L('Recruitment needed?', `<select name="recr" style="${st}"><option value="">Not known yet</option><option value="yes">Yes</option><option value="no">No, client supplies learners</option></select>`)}${L('ApexU pays stipends?', `<select name="stip" style="${st}"><option value="">Not known yet</option><option value="yes">Yes</option><option value="no">No</option></select>`)}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">${L('Facilitator', `<input name="fac" list="adinppl" style="${st}">`)}${L('Assessor', `<input name="ass" list="adinppl" style="${st}">`)}${L('Moderator', `<input name="mod" list="adinppl" style="${st}">`)}<datalist id="adinppl">${(D().assessors || []).map(a => `<option value="${esc(a.full_name || '')}">`).join('')}</datalist></div>
+      ${L('Signed proposal (PDF)', `<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" name="pdf" accept="application/pdf,.pdf" style="${st};flex:1 1 220px"><button type="button" class="btn sm" id="adinava" onclick="adIntakeAva()">Fill from PDF with Ava</button></span>`)}
+      <div class="sub" id="adinavamsg" style="font-size:12px"></div>
+      ${L('Notes', `<textarea name="note" rows="2" style="${st}"></textarea>`)}
       ${L('Learners (optional): paste rows from Excel — first name, surname, ID number, phone, email', `<textarea name="lrn" rows="5" style="${st}" placeholder="Thandi	Hadebe	9711260991081	0676902353	thandi@mail.com"></textarea>`)}
       <div class="sub" id="adinerr" style="color:var(--bad)"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" onclick="document.getElementById('famov').remove()">Cancel</button><button class="btn y" id="adinsave">Create programme</button></div></form></div>`);
@@ -176,11 +181,20 @@
         let cl = cls.find(c => norm(cn(c)) === norm(name)), src = 'Proposal intake ' + new Date().toISOString().slice(0, 10) + ' by ' + P.user.email;
         if (!cl) { const r = await sb.from('clients').insert({ tenant_id: P.tenant, client_name: name, fields: { source: src } }).select('id').single(); if (r.error) throw r.error; cl = r.data; }
         const pm = f.pm.value, own = pm ? ((D().progs || []).find(p => p.project_manager_name === pm && p.owner_email) || {}).owner_email : null;
-        const code = f.code.value.trim(), qual = f.qual.value.trim();
+        const code = f.code.value.trim(), qual = f.qual.value.trim(), num = x => x.value === '' ? null : Math.max(0, +x.value || 0), ne = num(f.emp), nu = num(f.unemp);
+        const empSt = ne && nu ? 'Mixed' : ne ? 'Employed' : nu ? 'Unemployed' : null, yn = v => v === '' ? null : v === 'yes';
         const pr = await sb.from('programmes').insert({ tenant_id: P.tenant, client_id: cl.id, programme_name: code ? code + ': ' + qual : qual, qualification_name: qual, saqa_id: code || null, nqf_level: f.nqf.value.trim() || null,
           start_date: f.start.value || null, status: 'initiated', programme_type: f.ptype.value, project_manager_name: pm || null, owner_email: own || null,
-          fields: { imported: true, source: src, proposal_date: f.pdate.value || null, note: f.note.value.trim() || null } }).select('id').single();
+          group_size: ne != null || nu != null ? (ne || 0) + (nu || 0) : null,
+          fields: { imported: true, source: src, proposal_date: f.pdate.value || null, note: f.note.value.trim() || null,
+            employed: ne, unemployed: nu, 'Employment Status': empSt, 'Mode of Delivery': f.mode.value || null, recruitment_needed: yn(f.recr.value), stipends_by_apexu: yn(f.stip.value),
+            facilitator: f.fac.value.trim() || null, assessor: f.ass.value.trim() || null, moderator: f.mod.value.trim() || null } }).select('id').single();
         if (pr.error) throw pr.error;
+        const pdf = f.pdf.files[0]; let pdfErr = '';
+        if (pdf) { const path = `${P.tenant}/${pr.data.id}/proposal/${Date.now()}-${pdf.name.replace(/[^\w.\-]+/g, '_')}`;
+          const up = await sb.storage.from('programme-documents').upload(path, pdf, { contentType: pdf.type || 'application/pdf' });
+          const ins = up.error ? up : await sb.from('programme_documents').insert({ tenant_id: P.tenant, programme_id: pr.data.id, doc_type: 'signed_proposal', doc_label: 'Signed proposal', file_path: path, file_name: pdf.name, file_size: pdf.size });
+          if (ins.error) { pdfErr = ' · PDF not saved: ' + (ins.error.message || ins.error); if (!up.error) await sb.storage.from('programme-documents').remove([path]); } }
         const rows = f.lrn.value.split(/\r?\n/).map(l => l.split(/\t|;|,/).map(x => x.trim())).filter(r => r[0] && r[1]);
         let added = 0;
         if (rows.length) {
@@ -192,9 +206,55 @@
             if (l.error) throw l.error; lids.push(l.data.id); added++; }
           if (lids.length) { const e = await sb.from('enrolments').insert(lids.map(id => ({ tenant_id: P.tenant, learner_id: id, programme_id: pr.data.id, status: 'active', fields: { source: src } }))); if (e.error) throw e.error; }
         }
-        $('famov').remove(); say(`Programme created${rows.length ? ` · ${rows.length} learners enrolled (${added} new)` : ''} · now in "To confirm"`); if (window.previewReload) await window.previewReload(); renderPM();
+        $('famov').remove(); say(`Programme created${rows.length ? ` · ${rows.length} learners enrolled (${added} new)` : ''} · now in "To confirm"${pdfErr}`); if (window.previewReload) await window.previewReload(); renderPM(); renderSP();
       } catch (e) { $('adinerr').textContent = e.message || String(e); b.disabled = false; b.textContent = 'Create programme'; }
     };
+  };
+  /* Signed proposals to set up: above the Programme Initiation form (#pi). Ayanda (PI) adds them; no access change. */
+  let spAll = false;
+  function renderSP() {
+    const fr = $('piFrame'); if (!fr) return;
+    let box = $('spbox'); if (!box) { box = document.createElement('section'); box.id = 'spbox'; box.className = 'card'; box.style.cssText = 'margin:0 16px 12px;padding:12px 16px'; fr.before(box); }
+    const xs = (D().progs || []).filter(p => p.status === 'initiated' && toConf(p)).sort((a, b) => String(b.fields?.proposal_date || b.created_at || '').localeCompare(String(a.fields?.proposal_date || a.created_at || '')));
+    const can = has(PI), show = spAll ? xs : xs.slice(0, 5);
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h2 style="font-size:15px;flex-grow:1;margin:0">Signed proposals to set up (${xs.length})</h2>${can ? '<button class="btn y sm" onclick="adIntake()">+ Add signed proposal</button>' : ''}</div>
+      <p class="sub" style="margin:4px 0 8px">From Dolores. Check the details, then confirm to start Programme Initiation.</p>` +
+      (xs.length ? `<div>${show.map(p => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13px"><span><b>${esc(clientName(p.client_id))}</b> · ${esc(p.programme_name || '')}${p.fields?.proposal_date ? ' · proposal ' + esc(day(p.fields.proposal_date)) : ''}${p.group_size ? ' · ' + p.group_size + ' learners' : ''}</span>${can ? `<button class="btn sm" onclick="adPMconf(${p.id}).then(()=>window.adSP&&adSP())">Confirm</button>` : ''}</div>`).join('')}</div>` +
+        (xs.length > 5 ? `<button class="btn sm" style="margin-top:6px" onclick="adSPall()">${spAll ? 'Show fewer' : 'Show all ' + xs.length}</button>` : '')
+      : '<p class="sub" style="margin:0">None waiting.</p>');
+  }
+  window.adSP = renderSP; window.adSPall = () => { spAll = !spAll; renderSP(); };
+  const spRun = () => { if (location.hash.slice(1).split('/')[0] === 'pi') renderSP(); };
+  addEventListener('hashchange', () => setTimeout(spRun, 60));
+  let spT = 0; const spBoot = setInterval(() => { if ((D().progs || []).length || ++spT > 60) { clearInterval(spBoot); spRun(); } }, 1000);
+  /* Fill from PDF with Ava: PDF text is read in the browser (pdf.js), ID numbers, emails and phone numbers removed,
+     then ai-generate proposal_extract returns checked values. Only empty boxes are filled and highlighted; nothing is saved. */
+  const pdfLib = () => window.pdfjsLib ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the PDF reader')); document.head.appendChild(sc); });
+  window.adIntakeAva = async () => {
+    const f = $('adin')?.elements, msg = $('adinavamsg'), btn = $('adinava'), file = f?.pdf.files[0];
+    if (!file) { msg.textContent = 'Choose the signed proposal PDF first.'; return; }
+    btn.disabled = true; msg.style.color = ''; msg.textContent = 'Ava is reading the proposal… (up to a minute)';
+    try {
+      await pdfLib(); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise, parts = [];
+      for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) parts.push('--- Page ' + i + ' ---\n' + (await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' '));
+      const text = parts.join('\n').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]').replace(/\b\d{13}\b/g, '[ID number]').replace(/(\+27|\b0)[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/g, '[phone]');
+      if (text.replace(/--- Page \d+ ---/g, '').trim().length < 20) throw new Error('This PDF has no readable text (it may be a scan). Please fill the form by hand.');
+      const { data } = await sb.auth.getSession(), tok = data.session && data.session.access_token; if (!tok) throw new Error('Not signed in. Please sign in again.');
+      const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 90000);
+      let j; try { const res = await fetch(sb.supabaseUrl + '/functions/v1/ai-generate', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ type: 'proposal_extract', text, file_name: file.name }), signal: ctrl.signal });
+        j = await res.json().catch(() => null); if (!res.ok || !j || j.ok === false) throw new Error((j && j.error) || res.statusText || 'Ava could not read it'); }
+      catch (e) { throw e.name === 'AbortError' ? new Error('It took too long, please try again.') : e; } finally { clearTimeout(tm); }
+      const map = { ptype: 'ptype', start: 'start', pdate: 'pdate', mode: 'mode', recr: 'recr', stip: 'stip', client: 'client', qual: 'qual', code: 'code', nqf: 'nqf', emp: 'emp', unemp: 'unemp', fac: 'fac', ass: 'ass', mod: 'mod' };
+      let n = 0;
+      for (const [k, v] of Object.entries(j.fields || {})) { const el = f[map[k]]; if (!el || String(el.value || '').trim() && !(k === 'ptype' && el.value === 'occupational')) continue;
+        if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === v.value)) continue;
+        el.value = v.value; el.style.outline = '2px solid var(--accent,#33f)'; el.title = 'Filled by Ava from the PDF' + (v.source ? ': "' + v.source + '"' : '') + '. Check it.'; n++; }
+      msg.textContent = n ? `Ava filled ${n} box${n > 1 ? 'es' : ''} (outlined). Check each one before you create the programme; hover a box to see the line it came from.` : 'Ava found nothing to fill.';
+      if ((j.conflicts || []).length) msg.textContent += ' Not filled, the PDF disagrees with itself: ' + j.conflicts.join('; ') + '.';
+      if (j.truncated) msg.textContent += ' The PDF is long; only the first part was read.';
+    } catch (e) { msg.style.color = 'var(--bad)'; msg.textContent = e.message || String(e); }
+    finally { btn.disabled = false; }
   };
   window.adPMcsv = () => csv('pm-tracker.csv', ['Prog ID', 'Project manager', 'Client', 'Qualification', 'SAQA ID', 'Cohort', 'Learners', 'Employment', 'Mode', 'SETA', 'Type', 'NQF', 'Start', 'End', 'Facilitator', 'Assessor', 'Status'],
     pmRows().filter(apxMineProg).map(p => [p.display_id || p.id, p.project_manager_name || 'Unassigned', clientName(p.client_id), p.qualification_name || p.programme_name, p.saqa_id, pf(p, 'Cohort') || p.group_name, learnersIn(p.id), pf(p, 'Employment Status'), pf(p, 'Mode of Delivery'), pf(p, 'SETA'), p.programme_type, p.nqf_level || pf(p, 'NQF'), day(p.start_date), day(p.end_date), personName(p.facilitator_id) || pf(p, 'Facilitator'), pf(p, 'Assessor'), p.status]));
