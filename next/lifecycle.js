@@ -41,15 +41,6 @@
     const sigs = new Map(); L.SG.forEach(g => sigs.set(g.programme_id, (sigs.get(g.programme_id) || 0) + 1));
     // legacy (SETA) programmes have no hand-over and stay 'initiated' while running: once started, treat them as in delivery
     const st = p => { const s = String(p.status || ''); return s === 'initiated' && p.programme_type === 'legacy' && p.start_date && p.start_date <= t0 ? 'active' : s; };
-    if (kind === 'pm') {
-      const g = [
-        ['Initiated', 'No hand-over pack yet', PR.filter(p => st(p) === 'initiated' && !pack.has(p.id)), p => [link(p), when(p)]],
-        ['Hand-over', 'Pack being prepared or signed', PR.filter(p => st(p) === 'initiated' && pack.has(p.id)), p => [link(p), (sigs.get(p.id) || 0) + ' of 3 signed · ' + when(p)]],
-        ['Intake', 'Handed over, learners being filled', PR.filter(p => st(p) === 'handed_over'), p => [link(p, '#intake'), when(p)]],
-        ['Active', 'In delivery', PR.filter(p => st(p) === 'active'), p => [progLink(p), p.end_date ? 'ends ' + p.end_date : '']],
-        ['Closed', 'Finished', PR.filter(p => st(p) === 'closed'), p => [progLink(p), p.end_date ? 'ended ' + p.end_date : '']]];
-      return g;
-    }
     if (kind === 'so') {
       const packs = L.HS.map(h => by.get(h.programme_id)).filter(Boolean);
       return [
@@ -93,14 +84,16 @@
         ['Reviewed', 'Ended and reviewed', L.BK.filter(b => ended(b) && rv(b)), row],
         ['Before reviews', 'Ended before 1 Dec 2026, when reviews started', L.BK.filter(b => ended(b) && old(b) && !rv(b)), row]];
     }
-    if (kind === 'adm') { // admin: the whole chain, initiation to close, from the data ApexOne already holds
+    if (kind === 'adm' || kind === 'pm') { // one shared strip for My work (Overview) and PM Tracker: signed proposal to close
       const en = new Map(); (D().enrol || []).forEach(e => { if ((e.status || 'active') === 'active') en.set(e.programme_id, (en.get(e.programme_id) || 0) + 1); });
       const ended = p => p.end_date && p.end_date < t0, sz = p => +p.group_size || 0, short = p => sz(p) && (en.get(p.id) || 0) < sz(p);
       const J = new Map(); L.LJ.forEach(x => { const o = J.get(x.programme_id) || { r: 0, a: 0, n: 0 }; if (x.journey_status === 'At risk') o.r++; if (x.journey_status === 'Left') o.a++; if (x.journey_status === 'No data') o.n++; J.set(x.programme_id, o); });
       const lj = p => { const o = J.get(p.id); return o ? [o.r && o.r + ' at risk', o.a && o.a + ' left', o.n && o.n + ' no data'].filter(Boolean).join(' · ') : ''; };
       const lrn = p => [progLink(p), [(en.get(p.id) || 0) + ' of ' + (sz(p) || '?') + ' learners', lj(p), when(p)].filter(Boolean).join(' · ')];
+      const toConf = p => String((p.fields || {}).imported) === 'true' && !(p.fields || {}).confirmed_at; // same rule as PI "To confirm" (admin.js)
       return [
-        ['Initiation', 'PI working, no hand-over pack', PR.filter(p => st(p) === 'initiated' && !pack.has(p.id)), p => [link(p), when(p)]],
+        ['To confirm', 'Signed proposal, not yet confirmed', PR.filter(p => st(p) === 'initiated' && !pack.has(p.id) && toConf(p)), p => [link(p, '#pi'), when(p)]],
+        ['Initiation', 'PI working, no hand-over pack', PR.filter(p => st(p) === 'initiated' && !pack.has(p.id) && !toConf(p)), p => [link(p), when(p)]],
         ['Hand-over', 'Pack being prepared or signed', PR.filter(p => st(p) === 'initiated' && pack.has(p.id)), p => [link(p), (sigs.get(p.id) || 0) + ' of 3 signed · ' + when(p)]],
         ['Learners', 'Handed over or live, places not filled', PR.filter(p => (st(p) === 'handed_over' || st(p) === 'active') && !ended(p) && short(p)), lrn],
         ['Delivery', 'Live with learners', PR.filter(p => (st(p) === 'handed_over' || st(p) === 'active') && !ended(p) && !short(p)), lrn],
@@ -138,7 +131,7 @@
   }
 
   // upcoming first (soonest on top); programmes still open past their start date go in their own group
-  const stale = (kind, i, p) => p.start_date && p.start_date < t0 && (((kind === 'pm' || kind === 'adm') && i < 2) || kind === 'pi' || (kind === 'so' && i < 3) || kind === 'rec');
+  const stale = (kind, i, p) => p.start_date && p.start_date < t0 && (((kind === 'pm' || kind === 'adm') && i < 3) || kind === 'pi' || (kind === 'so' && i < 3) || kind === 'rec');
   function list(s, kind, i) {
     const row = p => { const [a, b] = s[3](p); return `<div>${a}<span>${esc(b)}</span></div>`; };
     const cap = (arr, n) => arr.slice(0, n).map(row).join('') + (arr.length > n ? `<div><span>+ ${arr.length - n} more</span></div>` : '');
